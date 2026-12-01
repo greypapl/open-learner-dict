@@ -160,4 +160,4 @@ ORDER BY s.idx;
 - **数据**：[CC BY-SA 4.0](LICENSE-DATA)（署名、相同方式共享，允许商用）
 - **代码**：[MIT](LICENSE)
 - **第三方致谢**：词频、美音音标、考试标签与字形转换基于 wordfreq、CMUdict、ECDICT（仅用词头/变形/考试标签，**不含其释义**）与 OpenCC，详见 [NOTICE.md](NOTICE.md)。
-- **文档索引**：数据规范 [docs/DATA.md](docs/DATA.md) · 架构设计 [SPEC.md](SPEC.md) · 项目进展 [STATUS.md](STATUS.md)
+- **文档索引**：数据规范 [docs/DATA.md](docs/DATA.md) · 架构设计 [SPEC.md](SPEC.md) · 质量报告 [reports/quality-1.0.0.md](reports/quality-1.0.0.md)

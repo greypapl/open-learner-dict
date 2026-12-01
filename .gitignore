@@ -9,3 +9,24 @@ work/tmp/
 # 可由脚本重建的大文件（prepare.py / select_words.py，需 sources/）
 work/headwords*.jsonl
 work/selected.jsonl
+
+# 内部工作交接与本机运行手册（仅保留本地，不上传公开仓库）
+STATUS.md
+prompts/RUNBOOK.md
+
+# 历史批次中间过程文件（构建仅依赖 work/merged/，抽检保留 work/audit-0.10.0/）
+work/audit/
+work/batches/
+work/colloc/
+work/examples/
+work/fixes/
+work/gloss/
+work/gloss-review/
+work/hant/
+work/phrase/
+work/proper/
+work/proper-review/
+work/proper-review2/
+work/screen/
+work/thesaurus/
+work/triage/
