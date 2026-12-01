@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "open-learner-dict/0.10.0/collocations.schema.json",
+  "$id": "open-learner-dict/1.0.0/collocations.schema.json",
   "title": "open-learner-dict collocations (one object per JSONL line)",
   "type": "object",
   "properties": {

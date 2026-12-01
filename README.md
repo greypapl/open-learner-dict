@@ -1,16 +1,17 @@
 # open-learner-dict
 
-[![Release](https://img.shields.io/github/v/release/greypapl/open-learner-dict?include_prereleases&label=release)](https://github.com/greypapl/open-learner-dict/releases)
-[![Entries](https://img.shields.io/badge/entries-169k%2B-blue)](#数据规模)
-[![SQLite](https://img.shields.io/badge/SQLite%20zip-27.5%20MB-informational)](https://github.com/greypapl/open-learner-dict/releases)
+[![Release](https://img.shields.io/github/v/release/greypapl/open-learner-dict?label=release)](https://github.com/greypapl/open-learner-dict/releases)
+[![Entries](https://img.shields.io/badge/lookup%20keys-221k%2B-blue)](#数据规模)
+[![MDX](https://img.shields.io/badge/MDX%20(Eudic%2FGoldenDict)-27.5%20MB-blueviolet)](https://github.com/greypapl/open-learner-dict/releases)
+[![Anki](https://img.shields.io/badge/Anki-14%20decks-0ea5e9)](https://github.com/greypapl/open-learner-dict/releases)
 [![Data License: CC BY-SA 4.0](https://img.shields.io/badge/Data-CC%20BY--SA%204.0-lightgrey.svg)](LICENSE-DATA)
 [![Code License: MIT](https://img.shields.io/badge/Code-MIT-green.svg)](LICENSE)
 
-**新一代开源结构化英汉双解词库（简繁双轨）** —— 零版权负担、全量从头撰写、多模型交叉审校，开箱即用。
+**新一代开源结构化英汉双解词典（简繁双轨 · 欧路/GoldenDict MDX · 14 份 Anki 牌组 · SQLite/JSONL/CSV）** —— 零版权负担、全量从头撰写、多模型交叉审校，普通学习者与开发者双端开箱即用。
 
-**The modern, open-source, structured English–Chinese dictionary dataset** built from scratch — clean licensing, Simplified & Traditional Chinese (Mainland / Taiwan), bilingual examples, collocations, and an internal thesaurus graph out of the box.
+**The modern, open-source, structured English–Chinese learner dictionary** built from scratch — clean licensing, Simplified & Traditional Chinese, Eudic/GoldenDict MDX with light/dark mode, 14 Anki decks, bilingual examples, grammar tags, usage notes, collocations, and an internal thesaurus graph out of the box.
 
-> 当前版本 **v0.10.0**：包含主词典 **86,851 词**、冷僻词简释 **50,969 条**、专名 **12,928 条**、短语 **13,153 条**、强搭配 **5,016 条**、变形反查 **43,919 条**，并内置 **29,034 句双语例句** 与 **56,375 条同反义关系**。附完整 2,100 条独立分层抽检报告（[reports/quality-0.10.0.md](reports/quality-0.10.0.md)）。
+> 当前正式版 **v1.0.0**：包含主词典 **86,851 词**（105,827 义项）、简释 **50,969 条**、专名 **12,928 条**、短语 **13,153 条**、强搭配 **5,016 条**、变形反查 **43,920 条**、**221,677 个统一查词键**，内置 **41,525 句双语例句**（前 2,000 高频词双例句 + A1–B2 全部 5,643 条核心短语全例句）、**15,235 条语法细标**（`[C]/[U]/[vt.]/[vi.]`）、**1,021 条易错提醒与近义词辨析** 及 **56,375 条同反义关系**。质量与验收报告见 [reports/quality-1.0.0.md](reports/quality-1.0.0.md)。
 
 ---
 
@@ -23,11 +24,11 @@
 | **释义结构** | 单行纯文本拼接，难以程序解析 | **全结构化多义项**（`pos` + 中英双解 + 语域/领域标签） |
 | **义项排序** | 历史堆叠，冷僻义常排前面 | **按现代常用度排序**，第 1 义项即最常用 |
 | **版权与商用** | 多源聚合，释义来源复杂 | **零照抄商业词典**，释义全量原生撰写，**CC BY-SA 4.0 可商用** |
-| **例句与同反义** | 无 | **29,034 句双语例句 + 5.6 万条站内闭环同反义词**（覆盖前 1 万 + 全部 A1–C1） |
-| **短语、搭配、专名** | 混杂或缺失 | **独立分表**：13,153 短语 + 5,016 强搭配 + 12,928 两轮精校专名 |
-| **简繁双轨** | 无，或 OpenCC 裸转（常见误伤） | **真·两岸用词双轨**：约 8 万条词义/专名 + 2.9 万句例句逐条校对台湾用词 |
-| **质量透明度** | 无公开评估指标 | **写 → 审 → 仲裁三步流水线 + 置信度分层 + 2,100 条独立抽检报告** |
-| **开箱接入** | 需自行清洗建索引 | **SQLite（内置统一 `lookup` 路由）+ JSONL + CSV + JSON Schema + 12 份词表** |
+| **例句与学习辅助** | 无 | **41,525 句双语例句 + 15,235 条语法细标 + 1,021 条易错提醒/近义词辨析 + 1,478 条句型 + 5.6 万条闭环同反义词** |
+| **短语、搭配、专名** | 混杂或缺失 | **独立分表**：13,153 短语（A1–B2 全部 5,643 条配例句）+ 5,016 强搭配 + 12,928 两轮精校专名 |
+| **简繁双轨** | 无，或 OpenCC 裸转（常见误伤） | **真·简繁本土化双轨**：词义、专名、易错提醒与 4.1 万句例句逐条校对，MDX 支持右上角一键切换 |
+| **质量透明度** | 无公开评估指标 | **写 → 审 → 仲裁流水线 + 2,100 条独立抽检 + 221,677 键逐一校验 + 664 条回归测试** |
+| **开箱接入** | 需自行清洗建索引 | **欧路/GoldenDict MDX + 14 份 Anki 牌组 + SQLite（统一 `lookup`）+ JSONL + CSV + 12 份词表** |
 
 ---
 
@@ -37,14 +38,14 @@
 
 | 层 | 规模 | 说明 | 可信度 / 抽检表现 |
 |---|---|---|---|
-| **主词典 `core`** | **86,851 词**（105,257 义项） | 中英双解、美英 IPA、音节、重音、词族、前后缀、CEFR（A1–C1 共 15,466 词）、中考/高考/四六级/考研标签、`kid_safe`、`game_ok` | `high` / `low`；抽检严重误导率 **~0.7%** |
-| **例句 `examples`** | **29,034 句** | 覆盖**前 1 万常用词 + 全部 A1–C1 词**零缺口，每义项 1 句英文 + 简繁双轨译文 | 抽检严重错误 **0%** |
+| **主词典 `core`** | **86,851 词**（105,827 义项） | 中英双解、美英 IPA（含 93 个异音词分义项读音）、音节、词族、15,235 条语法细标、1,021 条易错提醒/近义词辨析、1,478 条句型、CEFR、中考/高考/四六级/考研标签 | `high` / `low`；抽检严重误导率 **~0.7%** |
+| **例句 `examples`** | **41,525 句** | 主词典 **35,505 句**（前 2,000 词 99.8% 双例句 + 前 1 万 & A1–C1 零缺口）+ 短语 **6,020 句**（A1–B2 全部 5,643 条 100% 覆盖） | 抽检严重错误 **0%** |
 | **同反义 `relations`** | **28,912 义项** | 同义 **46,954 条** + 反义 **9,421 条**，每一项均保证链接到本词典已有词条或短语 | 写 + 独立审核 |
-| **短语 `phrases`** | **13,153 条** | 短语动词 2,821 / 习语 4,050 / 分写复合词 4,225 / 固定短语 2,057 | `medium` / `low`；抽检 **~0.3%** |
+| **短语 `phrases`** | **13,153 条** | 短语动词 2,821 / 习语 4,050 / 分写复合词 4,225 / 固定短语 2,057（含 6,676 条屈折变形反查） | `medium` / `low`；抽检 **~0.3%** |
 | **搭配 `collocations`** | **5,016 条** | 前 5,000 实词强搭配（`make a decision`、`heavy rain` 等 10 种结构） | `medium`；抽检 **0%** |
-| **专名 `proper`** | **12,928 条** | 地名、人名、品牌、机构缩写的中台通行译名 | `medium`（两轮全量审核） |
+| **专名 `proper`** | **12,928 条** | 地名、人名、品牌、机构缩写的简繁通行译名 | `medium`（两轮全量审核） |
 | **简释 `gloss`** | **50,969 条** | 冷僻/专业词一行中文简释（独立分层，按需启用） | `low`（一轮审核） |
-| **变形索引 `inflections`** | **43,919 条** | 屈折变形反查原形（`went → go`、`children → child`） | 脚本精确生成 |
+| **变形与别名索引** | **43,920 + 2,721 条** | 屈折变形反查（`went → go`、`axes → axis/ax/axe`）+ 2,721 条异形/标点别名重定向（`Mr.`、`Wi-Fi`、`façade`），统一 **221,677 查词键** | 100% 回归校验 |
 
 ---
 
@@ -98,14 +99,26 @@
 
 ### 1. 直接下载预构建发布包（推荐）
 
-前往 **[GitHub Releases](https://github.com/greypapl/open-learner-dict/releases)** 按需下载（均附 `MANIFEST.json` 与 SHA-256 校验）：
+前往 **[GitHub Releases](https://github.com/greypapl/open-learner-dict/releases)** 按需下载（均附 `SHA256SUMS.txt` 校验）：
 
-- `open-learner-dict-0.10.0-sqlite.zip`（27.5 MB）—— 应用/后端直连，开箱查词
-- `open-learner-dict-0.10.0-jsonl.zip`（14.8 MB）—— 完整结构化数据，配合 [schema/](schema/) 做二次处理
-- `open-learner-dict-0.10.0-csv.zip`（11.9 MB）—— UTF-8 BOM CSV，Excel / Pandas 直开
-- `open-learner-dict-0.10.0-wordlists.zip`（0.8 MB）—— 12 份现成纯词表（CEFR A1–C2、中考/高考/四六级/考研、儿童与游戏安全词表）
+- **`open-learner-dict-1.0.0-mdx.zip`（27.5 MB）**—— **欧路词典（iOS/Android/Mac/Win）、GoldenDict-ng、DictTango、深蓝词典**开箱即用（含 `.mdx` + 同名 `.css`，支持深色模式与右上角一键繁简切换）
+- **`open-learner-dict-1.0.0-anki.zip`（19.9 MB）**—— **14 份独立 Anki 牌组**（中考/高考/四级/六级/考研 + CEFR A1–C1 + 高频 3k/10k 简繁 + A1–B2 核心短语 5,643 张）
+- **`open-learner-dict-1.0.0-sqlite.zip`（29.3 MB）**—— 应用/后端直连，内置统一 `lookup` 路由（221,677 查词键）
+- **`open-learner-dict-1.0.0-jsonl.zip`（16.0 MB）**—— 完整结构化数据，配合 [schema/](schema/) 做二次处理
+- **`open-learner-dict-1.0.0-csv.zip`（13.1 MB）**—— UTF-8 BOM CSV，Excel / Pandas 直开
+- **`open-learner-dict-1.0.0-wordlists.zip`（0.8 MB）**—— 12 份现成纯词表（CEFR A1–C2、中考/高考/四六级/考研、安全词表）
 
-或本地从源码重构建：`python -X utf8 -I scripts/release.py --version 0.10.0`（校验：`python -X utf8 -I scripts/make_schema.py`）。
+从源码一键复现 `v1.0.0` 全套构建与校验（产物位于 `release/1.0.0/`）：
+
+```powershell
+.venv\Scripts\python.exe -X utf8 -I scripts/release.py --version 1.0.0
+.venv\Scripts\python.exe -X utf8 -I scripts/make_schema.py --version 1.0.0
+.venv\Scripts\python.exe -X utf8 -I scripts/export_mdx.py --release-dir release/1.0.0
+.venv\Scripts\python.exe -X utf8 -I scripts/export_anki.py --release-dir release/1.0.0 --export-suite
+.venv\Scripts\python.exe -X utf8 -I scripts/evaluate_lookup.py --release-dir release/1.0.0 --mdx release/1.0.0/exports/open-learner-dict.mdx --require-pass
+```
+
+详细字段与导出说明见 [docs/DATA.md](docs/DATA.md)。
 
 ### 2. 一条 SQL 查任何词（原形、变形、短语、搭配、专名）
 
@@ -138,7 +151,7 @@ ORDER BY s.idx;
 ## 适用场景与后续规划
 
 - **开箱适用**：词典与背词 App、浏览器划词翻译插件、拼词/接龙类文字游戏（内置 `game_ok` / `kid_safe`）、Anki 制卡与教学资料、NLP / RAG 词法分析。
-- **下一步路线图（通往 v1.0.0）**：按词性拆分同形异音词音标（如 `record` / `present`）、补齐短语层 1.3 万条例句、导出 MDX / Anki 格式包、可选音频方案。
+- **本地学习增补预览**：提供义项读音、常用句型、精选短语例句及反查写法，支持 MDX / Anki 导出。构建与评测命令见 [数据说明](docs/DATA.md)。下一步按实际查词评测扩大覆盖。
 
 ---
 

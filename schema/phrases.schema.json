@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "open-learner-dict/0.10.0/phrases.schema.json",
+  "$id": "open-learner-dict/1.0.0/phrases.schema.json",
   "title": "open-learner-dict phrases (one object per JSONL line)",
   "type": "object",
   "properties": {
@@ -45,7 +45,8 @@
               "int.",
               "num.",
               "aux.",
-              "abbr."
+              "abbr.",
+              "part."
             ]
           },
           "zh": {
@@ -62,6 +63,29 @@
             "items": {
               "type": "string",
               "pattern": "^(formal|informal|slang|dated|literary|uk|us|offensive-mild|offensive-strong|domain:.+)$"
+            }
+          },
+          "examples": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "en": {
+                  "type": "string"
+                },
+                "zh": {
+                  "type": "string"
+                },
+                "zh_hant": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "en",
+                "zh",
+                "zh_hant"
+              ],
+              "additionalProperties": false
             }
           }
         },
@@ -103,6 +127,12 @@
     },
     "meta": {
       "type": "object"
+    },
+    "lookup_forms": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
     }
   },
   "required": [

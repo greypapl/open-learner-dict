@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "open-learner-dict/0.10.0/core.schema.json",
+  "$id": "open-learner-dict/1.0.0/core.schema.json",
   "title": "open-learner-dict core (one object per JSONL line)",
   "type": "object",
   "properties": {
@@ -78,7 +78,8 @@
               "int.",
               "num.",
               "aux.",
-              "abbr."
+              "abbr.",
+              "part."
             ]
           },
           "zh": {
@@ -131,6 +132,33 @@
               ],
               "additionalProperties": false
             }
+          },
+          "patterns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "ipa_us": {
+            "type": "string",
+            "pattern": "^(?![\\s\\S]*[\\s/]).+$"
+          },
+          "ipa_uk": {
+            "type": "string",
+            "pattern": "^(?![\\s\\S]*[\\s/]).+$"
+          },
+          "grammar_tag": {
+            "enum": [
+              "C",
+              "U",
+              "C,U",
+              "pl.",
+              "sing.",
+              "vt.",
+              "vi.",
+              "vt.,vi.",
+              "link v."
+            ]
           }
         },
         "required": [
@@ -224,6 +252,42 @@
     },
     "standard_form": {
       "type": "string"
+    },
+    "usage_tip": {
+      "type": "object",
+      "properties": {
+        "zh": {
+          "type": "string",
+          "pattern": "^\\S(?:[^\\r\\n]*\\S)?$"
+        },
+        "zh_hant": {
+          "type": "string",
+          "pattern": "^\\S(?:[^\\r\\n]*\\S)?$"
+        }
+      },
+      "required": [
+        "zh",
+        "zh_hant"
+      ],
+      "additionalProperties": false
+    },
+    "synonym_note": {
+      "type": "object",
+      "properties": {
+        "zh": {
+          "type": "string",
+          "pattern": "^\\S(?:[^\\r\\n]*\\S)?$"
+        },
+        "zh_hant": {
+          "type": "string",
+          "pattern": "^\\S(?:[^\\r\\n]*\\S)?$"
+        }
+      },
+      "required": [
+        "zh",
+        "zh_hant"
+      ],
+      "additionalProperties": false
     },
     "meta": {
       "type": "object"

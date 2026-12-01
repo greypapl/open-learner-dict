@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "open-learner-dict/1.0.0/lookup_aliases.schema.json",
+  "title": "open-learner-dict lookup_aliases (one object per JSONL line)",
+  "type": "object",
+  "properties": {
+    "key": {
+      "type": "string"
+    },
+    "target": {
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "reviewed",
+        "typographic"
+      ]
+    }
+  },
+  "required": [
+    "key",
+    "target",
+    "kind"
+  ],
+  "additionalProperties": false
+}

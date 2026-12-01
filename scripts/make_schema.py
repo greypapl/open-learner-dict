@@ -1,6 +1,6 @@
 """生成 schema/*.schema.json，并用它们校验发布包里的每一行（不依赖第三方库）。
 
-  python -X utf8 -I scripts/make_schema.py [--version 0.9.0]
+  python -X utf8 -I scripts/make_schema.py [--version 1.0.0]
 
 Schema 是 JSON Schema draft 2020-12 的子集（type / enum / required / properties / items / additionalProperties / pattern）。
 """
@@ -8,11 +8,12 @@ import json, re, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-VER = sys.argv[sys.argv.index('--version') + 1] if '--version' in sys.argv else '0.10.0'
-POS = ['n.', 'v.', 'adj.', 'adv.', 'prep.', 'conj.', 'pron.', 'det.', 'int.', 'num.', 'aux.', 'abbr.']
+VER = sys.argv[sys.argv.index('--version') + 1] if '--version' in sys.argv else '1.0.0'
+POS = ['n.', 'v.', 'adj.', 'adv.', 'prep.', 'conj.', 'pron.', 'det.', 'int.', 'num.', 'aux.', 'abbr.', 'part.']
 LEVEL = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']
 S, I, N, B = {'type': 'string'}, {'type': 'integer'}, {'type': 'number'}, {'type': 'boolean'}
 SA = {'type': 'array', 'items': S}
+IPA = {'type': 'string', 'pattern': r'^(?![\s\S]*[\s/]).+$'}
 REG = {'type': 'array', 'items': {'type': 'string', 'pattern': r'^(formal|informal|slang|dated|literary|uk|us|offensive-mild|offensive-strong|domain:.+)$'}}
 
 
@@ -25,6 +26,10 @@ def nullable(t):
 
 
 META = {'type': 'object'}
+EXAMPLES = {'type': 'array', 'items': obj({'en': S, 'zh': S, 'zh_hant': S})}
+NOTE_TEXT = {'type': 'string', 'pattern': r'^\S(?:[^\r\n]*\S)?$'}
+USAGE_NOTE = obj({'zh': NOTE_TEXT, 'zh_hant': NOTE_TEXT})
+GRAMMAR_TAG = {'enum': ['C', 'U', 'C,U', 'pl.', 'sing.', 'vt.', 'vi.', 'vt.,vi.', 'link v.']}
 SCHEMAS = {
     'core': obj({
         'id': {'type': 'string', 'pattern': r'^w\d{6}$'}, 'word': S, 'layer': {'enum': ['core']}, 'rank': I, 'zipf': N, 'zipf_source': {'enum': ['wordfreq', 'level-estimate', 'coca-estimate']},
@@ -32,12 +37,15 @@ SCHEMAS = {
         'stress': {'type': ['array', 'null'], 'items': {'enum': [0, 1, 2]}},
         'senses': {'type': 'array', 'items': obj({
             'sense_id': S, 'pos': {'enum': POS}, 'zh': S, 'zh_hant': S, 'en_short': S, 'register': REG,
-            'synonyms': SA, 'antonyms': SA, 'examples': {'type': 'array', 'items': obj({'en': S, 'zh': S, 'zh_hant': S})}})},
+            'synonyms': SA, 'antonyms': SA, 'examples': EXAMPLES, 'patterns': SA,
+            'ipa_us': IPA, 'ipa_uk': IPA, 'grammar_tag': GRAMMAR_TAG},
+            optional=('ipa_us', 'ipa_uk', 'patterns', 'grammar_tag'))},
         'inflections': {'type': 'object'}, 'spelling_variants': SA, 'word_family': SA, 'affixes': SA,
         'level': {'enum': LEVEL}, 'level_estimated': B, 'exam_tags': {'type': 'array', 'items': {'enum': ['zk', 'gk', 'cet4', 'cet6', 'ky']}},
         'offensive': {'enum': [None, 'mild', 'strong']}, 'kid_safe': B, 'game_ok': B, 'confidence': {'enum': ['high', 'low']},
-        'reviewed': B, 'review_status': {'enum': ['agreed', 'arbitrated', 'disputed']}, 'standard_form': S, 'meta': META},
-        optional=('standard_form',)),
+        'reviewed': B, 'review_status': {'enum': ['agreed', 'arbitrated', 'disputed']}, 'standard_form': S,
+        'usage_tip': USAGE_NOTE, 'synonym_note': USAGE_NOTE, 'meta': META},
+        optional=('standard_form', 'usage_tip', 'synonym_note')),
     'gloss': obj({
         'id': S, 'word': S, 'layer': {'enum': ['gloss']}, 'zipf': N, 'zipf_source': {'enum': ['wordfreq', 'level-estimate', 'coca-estimate']},
         'senses': {'type': 'array', 'items': obj({'sense_id': S, 'pos': {'enum': POS}, 'zh': S, 'zh_hant': S, 'register': REG})},
@@ -49,14 +57,17 @@ SCHEMAS = {
         'also_common': B, 'confidence': {'enum': ['low', 'medium']}, 'reviewed': B, 'meta': META}),
     'phrases': obj({
         'id': {'type': 'string', 'pattern': r'^ph_'}, 'phrase': S, 'layer': {'enum': ['phrase']}, 'type': {'enum': ['phrv', 'idiom', 'phrase', 'compound']},
-        'senses': {'type': 'array', 'items': obj({'sense_id': S, 'pos': {'enum': POS}, 'zh': S, 'zh_hant': S, 'en_short': S, 'register': REG})},
-        'level': {'enum': LEVEL}, 'level_estimated': B, 'kid_safe': B, 'confidence': {'enum': ['medium', 'low']}, 'reviewed': B, 'meta': META}),
+        'senses': {'type': 'array', 'items': obj({'sense_id': S, 'pos': {'enum': POS}, 'zh': S, 'zh_hant': S,
+                                               'en_short': S, 'register': REG, 'examples': EXAMPLES}, optional=('examples',))},
+        'level': {'enum': LEVEL}, 'level_estimated': B, 'kid_safe': B, 'confidence': {'enum': ['medium', 'low']},
+        'reviewed': B, 'meta': META, 'lookup_forms': SA}, optional=('lookup_forms',)),
     'collocations': obj({
         'id': {'type': 'string', 'pattern': r'^c_'}, 'collocation': S, 'layer': {'enum': ['collocation']},
         'pattern': {'enum': ['v+n', 'adj+n', 'n+n', 'adv+adj', 'v+adv', 'adv+v', 'v+prep', 'adj+prep', 'n+prep', 'n+v']}, 'zh': S, 'zh_hant': S, 'headwords': SA,
         'confidence': {'enum': ['medium', 'low']}, 'reviewed': B, 'meta': META}),
     'inflections': obj({
         'form': S, 'lemmas': {'type': 'array', 'items': obj({'lemma': S, 'types': SA})}, 'is_headword': B}),
+    'lookup_aliases': obj({'key': S, 'target': S, 'kind': {'enum': ['reviewed', 'typographic']}}),
 }
 TYPES = {'string': str, 'integer': int, 'number': (int, float), 'boolean': bool, 'array': list, 'object': dict, 'null': type(None)}
 
@@ -100,7 +111,12 @@ for name, sch in SCHEMAS.items():
             'title': f'open-learner-dict {name} (one object per JSONL line)', **sch}
     (ROOT / 'schema' / f'{name}.schema.json').write_text(json.dumps(full, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     n = 0
-    for i, l in enumerate(open(ROOT / 'release' / VER / 'jsonl' / f'{name}.jsonl', encoding='utf-8'), 1):
+    path = ROOT / 'release' / VER / 'jsonl' / f'{name}.jsonl'
+    if (name == 'lookup_aliases' and not path.exists() and VER in {
+            '0.10.0', '1.0.0-learning-preview', '1.0.0-learning-preview.2',
+            '1.0.0-learning-preview.3', '1.0.0-learning-preview.4'}):
+        continue
+    for i, l in enumerate(open(path, encoding='utf-8'), 1):
         e = check(json.loads(l), sch)
         n += 1
         if e:

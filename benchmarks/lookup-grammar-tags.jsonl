@@ -1,0 +1,20 @@
+{"id":"grammar-software","group":"grammar-tags","query":"software","context":"You need to install new software.","layer":"core","entry_id":"w001592","sense_id":"w001592.1","check":{"grammar_tag":"U"}}
+{"id":"grammar-advice","group":"grammar-tags","query":"advice","context":"She gave me a piece of advice.","layer":"core","entry_id":"w001272","sense_id":"w001272.1","check":{"grammar_tag":"U"}}
+{"id":"grammar-equipment","group":"grammar-tags","query":"equipment","context":"The gym has the latest equipment.","layer":"core","entry_id":"w001280","sense_id":"w001280.1","check":{"grammar_tag":"U"}}
+{"id":"grammar-information","group":"grammar-tags","query":"information","context":"We need more information.","layer":"core","entry_id":"w000345","sense_id":"w000345.1","check":{"grammar_tag":"U"}}
+{"id":"grammar-suggest-propose","group":"grammar-tags","query":"suggest","context":"I suggest that we leave early.","layer":"core","entry_id":"w001646","sense_id":"w001646.1","check":{"grammar_tag":"vt."}}
+{"id":"grammar-suggest-indicate","group":"grammar-tags","query":"suggest","context":"The data suggest that the plan is working.","layer":"core","entry_id":"w001646","sense_id":"w001646.2","check":{"grammar_tag":"vt."}}
+{"id":"grammar-arrive","group":"grammar-tags","query":"arrive","context":"We arrived at the hotel.","layer":"core","entry_id":"w003048","sense_id":"w003048.1","check":{"grammar_tag":"vi."}}
+{"id":"grammar-arrive-decision","group":"grammar-tags","query":"arrive","context":"We arrived at a decision.","layer":"core","entry_id":"w003048","sense_id":"w003048.3","check":{"grammar_tag":"vi."}}
+{"id":"grammar-happen","group":"grammar-tags","query":"happen","context":"What happened yesterday?","layer":"core","entry_id":"w000601","sense_id":"w000601.1","check":{"grammar_tag":"vi."}}
+{"id":"grammar-happen-to","group":"grammar-tags","query":"happen","context":"I happened to see her at the station.","layer":"core","entry_id":"w000601","sense_id":"w000601.2","check":{"grammar_tag":"vi."}}
+{"id":"grammar-fish-count","group":"grammar-tags","query":"fish","context":"We saw two fish in the sea.","layer":"core","entry_id":"w001234","sense_id":"w001234.1","check":{"grammar_tag":"C"}}
+{"id":"grammar-fish-mass","group":"grammar-tags","query":"fish","context":"We had fish and rice for dinner.","layer":"core","entry_id":"w001234","sense_id":"w001234.2","check":{"grammar_tag":"U"}}
+{"id":"grammar-police","group":"grammar-tags","query":"police","context":"The police are investigating.","layer":"core","entry_id":"w000438","sense_id":"w000438.1","check":{"grammar_tag":"pl."}}
+{"id":"grammar-sun","group":"grammar-tags","query":"sun","context":"The sun rises in the east.","layer":"core","entry_id":"w001069","sense_id":"w001069.1","check":{"grammar_tag":"sing."}}
+{"id":"grammar-become-link","group":"grammar-tags","query":"become","context":"She wants to become a doctor.","layer":"core","entry_id":"w000364","sense_id":"w000364.1","check":{"grammar_tag":"link v."}}
+{"id":"grammar-become-transitive","group":"grammar-tags","query":"become","context":"That colour really becomes you.","layer":"core","entry_id":"w000364","sense_id":"w000364.2","check":{"grammar_tag":"vt."}}
+{"id":"grammar-open-alternation","group":"grammar-tags","query":"open","context":"She opened the door and the window opened too.","layer":"core","entry_id":"w000302","sense_id":"w000302.4","check":{"grammar_tag":"vt.,vi."}}
+{"id":"grammar-cost-both","group":"grammar-tags","query":"cost","context":"Costs rose last year and the cost of shipping was a factor.","layer":"core","entry_id":"w000528","sense_id":"w000528.1","check":{"grammar_tag":"C,U"}}
+{"id":"grammar-staff-collective","group":"grammar-tags","query":"staff","context":"The hotel has a staff of thirty.","layer":"core","entry_id":"w000820","sense_id":"w000820.1","check":{"grammar_tag":"C"}}
+{"id":"grammar-defence-military","group":"grammar-tags","query":"defence","context":"The country spends a lot on defence.","layer":"core","entry_id":"w002466","sense_id":"w002466.2","check":{"grammar_tag":"U"}}

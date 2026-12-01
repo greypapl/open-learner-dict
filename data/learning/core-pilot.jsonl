@@ -1,0 +1,23 @@
+{"sense_id":"w000123.4","word":"take","pos":"v.","zh":"接受, 采纳","zh_hant":"接受, 採納","en_short":"to accept something offered or suggested","patterns":["take someone's advice"],"examples":[{"en":"I took her advice and applied for the job.","zh":"我听了她的建议，申请了那份工作。","zh_hant":"我聽了她的建議，申請了那份工作。"}]}
+{"sense_id":"w000123.5","word":"take","pos":"v.","zh":"服用, 吃药","zh_hant":"服用, 吃藥","en_short":"to swallow or use a dose of medicine","patterns":["take medicine"],"examples":[{"en":"Take one tablet after breakfast.","zh":"早餐后服用一片。","zh_hant":"早餐後服用一錠。"}]}
+{"sense_id":"w000298.7","word":"run","pos":"v.","zh":"（液体）流动, 流淌","zh_hant":"（液體）流動, 流淌","en_short":"to flow in a particular direction","patterns":["run down something"],"examples":[{"en":"Rainwater ran down the window.","zh":"雨水沿着窗户流下来。","zh_hant":"雨水沿著窗戶流下來。"}]}
+{"sense_id":"w000298.8","word":"run","pos":"v.","zh":"参选, 竞选","zh_hant":"參選, 競選","en_short":"to try to be elected to a position","patterns":["run for office"],"examples":[{"en":"She decided to run for mayor.","zh":"她决定参选市长。","zh_hant":"她決定參選市長。"}]}
+{"sense_id":"w000227.7","word":"set","pos":"v.","zh":"（液体）凝固, （胶水等）变硬","zh_hant":"（液體）凝固, （膠水等）變硬","en_short":"to become firm or solid","patterns":["leave something to set"],"examples":[{"en":"Put the jelly in the fridge to set.","zh":"把果冻放进冰箱，让它凝固。","zh_hant":"把果凍放進冰箱，讓它凝固。"}]}
+{"sense_id":"w000227.8","word":"set","pos":"v.","zh":"设定（故事背景）","zh_hant":"設定（故事背景）","en_short":"to place the action of a story somewhere or sometime","patterns":["be set in a place or period"],"examples":[{"en":"The novel is set in a small coastal town.","zh":"这部小说以一座沿海小镇为背景。","zh_hant":"這部小說以一座沿海小鎮為背景。"}]}
+{"sense_id":"w000931.7","word":"charge","pos":"v.","zh":"猛冲, 冲锋","zh_hant":"猛衝, 衝鋒","en_short":"to rush forward, often to attack","patterns":["charge at someone"],"examples":[{"en":"The bull charged at the gate.","zh":"公牛朝大门猛冲过去。","zh_hant":"公牛朝大門猛衝過去。"}]}
+{"sense_id":"w000931.8","word":"charge","pos":"n.","zh":"电荷","zh_hant":"電荷","en_short":"a property that makes particles attract or repel each other","patterns":["positive or negative charge"],"examples":[{"en":"An electron has a negative charge.","zh":"电子带负电荷。","zh_hant":"電子帶負電荷。"}]}
+{"sense_id":"w000434.7","word":"light","pos":"adj.","zh":"清淡的, 分量少的","zh_hant":"清淡的, 分量少的","en_short":"small or easy to digest, especially food or a meal","patterns":["a light meal"],"examples":[{"en":"We had a light lunch before the hike.","zh":"徒步出发前，我们简单吃了点午饭。","zh_hant":"出發健行前，我們簡單吃了點午餐。"}]}
+{"sense_id":"w001639.5","word":"raise","pos":"v.","zh":"养育, 抚养","zh_hant":"養育, 撫養","en_short":"to care for children as they grow up","patterns":["raise a child"],"examples":[{"en":"Her grandparents raised her in a small village.","zh":"她的祖父母在一个小村庄把她养大。","zh_hant":"她的祖父母在一個小村莊把她養大。"}]}
+{"sense_id":"w001757.5","word":"bear","pos":"v.","zh":"结出（果实）, 开（花）","zh_hant":"結出（果實）, 開（花）","en_short":"to produce fruit or flowers","patterns":["bear fruit"],"examples":[{"en":"These trees bear fruit in late summer.","zh":"这些树在夏末结果。","zh_hant":"這些樹在夏末結果。"}]}
+{"sense_id":"w000428.5","word":"leave","pos":"v.","zh":"把（财产等）留给","zh_hant":"把（財產等）留給","en_short":"to give someone something after you die","patterns":["leave something to someone"],"examples":[{"en":"He left the house to his daughter.","zh":"他把房子留给了女儿。","zh_hant":"他把房子留給了女兒。"}]}
+{"sense_id":"w000931.1","word":"charge","patterns":["charge someone for something"]}
+{"sense_id":"w000931.3","word":"charge","patterns":["charge someone with a crime"]}
+{"sense_id":"w001646.1","word":"suggest","patterns":["suggest doing something","suggest that someone do something"],"examples":[{"en":"I suggest taking the earlier train.","zh":"我建议坐早一点的那班火车。","zh_hant":"我建議搭早一點的那班火車。"}]}
+{"sense_id":"w001646.2","word":"suggest","patterns":["the evidence suggests that…"]}
+{"sense_id":"w000270.2","word":"tell","patterns":["tell someone to do something"]}
+{"sense_id":"w000270.3","word":"tell","patterns":["tell the difference between X and Y"]}
+{"sense_id":"w000452.3","word":"turn","patterns":["turn + adjective"],"examples":[{"en":"The leaves turn red in autumn.","zh":"树叶在秋天变红。","zh_hant":"樹葉在秋天變紅。"}]}
+{"sense_id":"w000602.2","word":"hold","patterns":["hold a meeting"]}
+{"sense_id":"w000802.3","word":"cover","patterns":["cover an election","cover a story"]}
+{"sense_id":"w000679.2","word":"sound","patterns":["sound + adjective","sound like + noun"]}
+{"sense_id":"w002271.3","word":"object","patterns":["object to something","object to doing something"]}

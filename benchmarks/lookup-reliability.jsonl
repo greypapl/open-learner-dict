@@ -1,0 +1,39 @@
+{"id":"reliability-01","group":"查词可靠性·完整命中","query":"X‑RAY","context":"The X‑ray showed no fracture.","hits":[["core","w002241"]]}
+{"id":"reliability-02","group":"查词可靠性·完整命中","query":"self‐esteem","context":"The feedback damaged her self‐esteem.","hits":[["core","w006366"]]}
+{"id":"reliability-03","group":"查词可靠性·完整命中","query":"go‑between","context":"They needed a go‑between to carry the messages.","hits":[["core","w000230"]]}
+{"id":"reliability-04","group":"查词可靠性·完整命中","query":"café","context":"We met at a café by the river.","hits":[["core","w004723"]]}
+{"id":"reliability-05","group":"查词可靠性·完整命中","query":"RÉSUMÉ","context":"Please attach your RÉSUMÉ.","hits":[["core","w004580"]]}
+{"id":"reliability-06","group":"查词可靠性·完整命中","query":"  CHECKED   IN  ","context":"We checked in at the hostel before dinner.","hits":[["phrase","ph_check-in"]]}
+{"id":"reliability-07","group":"查词可靠性·完整命中","query":"picked her up","context":"I picked her up at the airport.","hits":[["phrase","ph_pick-up"]]}
+{"id":"reliability-08","group":"查词可靠性·完整命中","query":"put it off","context":"We had to put it off until Monday.","hits":[["phrase","ph_put-off"]]}
+{"id":"reliability-09","group":"查词可靠性·完整命中","query":"called the game off","context":"They called the game off after the storm.","hits":[["phrase","ph_call-off"]]}
+{"id":"reliability-10","group":"查词可靠性·完整命中","query":"looked it up","context":"I looked it up in the dictionary.","hits":[["phrase","ph_look-up"]]}
+{"id":"reliability-11","group":"查词可靠性·完整命中","query":"gave it up","context":"He used to smoke but gave it up last year.","hits":[["phrase","ph_give-up"]]}
+{"id":"reliability-12","group":"查词可靠性·完整命中","query":"take it off","context":"This coat is too warm. Can I take it off?","hits":[["phrase","ph_take-off"]]}
+{"id":"reliability-13","group":"查词可靠性·完整命中","query":"FIANCÉ","context":"She brought her fiancé to the party.","hits":[["core","w011552"]]}
+{"id":"reliability-14","group":"查词可靠性·完整命中","query":"fiancée","context":"He introduced us to his fiancée.","hits":[["core","w013687"]]}
+{"id":"reliability-15","group":"查词可靠性·完整命中","query":"Québec","context":"They crossed into Québec after lunch.","hits":[["proper","p_quebec"]]}
+{"id":"reliability-16","group":"查词可靠性·完整命中","query":"Tōkyō","context":"Tōkyō is how the city appears on this map.","hits":[["proper","p_tokyo"]]}
+{"id":"reliability-17","group":"查词可靠性·完整命中","query":"axes","context":"She sharpens her axes every winter.","hits":[["inflection","w005222"],["inflection","w007063"],["inflection","w012312"]]}
+{"id":"reliability-18","group":"查词可靠性·完整命中","query":"resume","context":"Press the button to resume playback.","hits":[["core","w004580"]]}
+{"id":"reliability-19","group":"查词可靠性·完整命中","query":"resign","context":"She decided to resign from her job.","hits":[["core","w005644"]]}
+{"id":"reliability-20","group":"查词可靠性·误命中","query":"re-sign","context":"The athlete plans to re-sign with the club.","hits":[]}
+{"id":"reliability-21","group":"查词可靠性·完整命中","query":"coöperate","context":"This text uses the diaeresis in coöperate.","hits":[["core","w007071"]]}
+{"id":"reliability-22","group":"查词可靠性·完整命中","query":"coop","context":"The hens went back to the coop.","hits":[["core","w011406"]]}
+{"id":"reliability-23","group":"查词可靠性·误命中","query":"cup of quux","context":"The made-up phrase cup of quux should have no entry.","hits":[]}
+{"id":"reliability-24","group":"查词可靠性·误命中","query":"picked me down","context":"The contrived string picked me down has no dictionary entry.","hits":[]}
+{"id":"reliability-25","group":"查词可靠性·误命中","query":"put the meeting on","context":"They put the meeting on, so it went ahead.","hits":[]}
+{"id":"reliability-26","group":"查词可靠性·误命中","query":"naïvé","context":"The misspelling naïvé should not fall through to naive.","hits":[]}
+{"id":"reliability-27","group":"查词可靠性·误命中","query":"càfe","context":"The misspelling càfe should not fall through to cafe.","hits":[]}
+{"id":"reliability-28","group":"查词可靠性·误命中","query":"X–RAY","context":"An en dash is outside the supported hyphen variants.","hits":[]}
+{"id":"reliability-29","group":"查词可靠性·误命中","query":"cafe.","context":"A full stop appended to cafe is not part of its lookup key.","hits":[]}
+{"id":"reliability-30","group":"查词可靠性·完整命中","query":"mother‑in‐law","context":"The family note used mixed hyphens in mother‑in‐law.","hits":[["core","w000913"]]}
+{"id":"reliability-31","group":"查词可靠性·完整命中","query":"cant","context":"The article criticized the cant of public life.","hits":[["core","w003186"]]}
+{"id":"reliability-32","group":"查词可靠性·完整命中","query":"reenter","context":"Please reenter your password.","hits":[["core","w032378"]]}
+{"id":"reliability-33","group":"查词可靠性·完整命中","query":"re-entry","context":"Atmospheric re-entry heated the capsule.","hits":[["core","w021466"]]}
+{"id":"reliability-34","group":"查词可靠性·完整命中","query":"checking in","context":"She is checking in at reception.","hits":[["phrase","ph_check-in"]]}
+{"id":"reliability-35","group":"查词可靠性·完整命中","query":"a stone’s throw","context":"The station is a stone’s throw from the hotel.","hits":[["phrase","ph_a-stone-s-throw"]]}
+{"id":"reliability-36","group":"查词可靠性·完整命中","query":"a wolf in sheep’s clothing","context":"We realized he was a wolf in sheep’s clothing.","hits":[["phrase","ph_a-wolf-in-sheep-s-clothing"]]}
+{"id":"reliability-37","group":"查词可靠性·完整命中","query":"left","context":"They left through the door on the left.","hits":[["core","w000214"],["inflection","w000428"]]}
+{"id":"reliability-38","group":"查词可靠性·完整命中","query":"ice cream","context":"We bought ice cream after lunch.","hits":[["core","w002638"],["phrase","ph_ice-cream"]]}
+{"id":"reliability-39","group":"查词可靠性·完整命中","query":"mothers‑in‑law","context":"Both mothers‑in‑law were at the wedding.","hits":[["inflection","w000913"]]}

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "open-learner-dict/0.10.0/inflections.schema.json",
+  "$id": "open-learner-dict/1.0.0/inflections.schema.json",
   "title": "open-learner-dict inflections (one object per JSONL line)",
   "type": "object",
   "properties": {
