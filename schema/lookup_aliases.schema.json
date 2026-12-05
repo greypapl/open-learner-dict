@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "open-learner-dict/1.0.0/lookup_aliases.schema.json",
+  "$id": "open-learner-dict/1.1.0/lookup_aliases.schema.json",
   "title": "open-learner-dict lookup_aliases (one object per JSONL line)",
   "type": "object",
   "properties": {

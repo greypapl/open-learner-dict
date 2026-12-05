@@ -44,8 +44,9 @@ SCHEMAS = {
         'level': {'enum': LEVEL}, 'level_estimated': B, 'exam_tags': {'type': 'array', 'items': {'enum': ['zk', 'gk', 'cet4', 'cet6', 'ky']}},
         'offensive': {'enum': [None, 'mild', 'strong']}, 'kid_safe': B, 'game_ok': B, 'confidence': {'enum': ['high', 'low']},
         'reviewed': B, 'review_status': {'enum': ['agreed', 'arbitrated', 'disputed']}, 'standard_form': S,
-        'usage_tip': USAGE_NOTE, 'synonym_note': USAGE_NOTE, 'meta': META},
-        optional=('standard_form', 'usage_tip', 'synonym_note')),
+        'usage_tip': USAGE_NOTE, 'synonym_note': USAGE_NOTE, 'meta': META,
+        'list_tags': {'type': 'array', 'items': {'enum': ['nawl', 'ngsl']}, 'uniqueItems': True}},
+        optional=('standard_form', 'usage_tip', 'synonym_note', 'list_tags')),
     'gloss': obj({
         'id': S, 'word': S, 'layer': {'enum': ['gloss']}, 'zipf': N, 'zipf_source': {'enum': ['wordfreq', 'level-estimate', 'coca-estimate']},
         'senses': {'type': 'array', 'items': obj({'sense_id': S, 'pos': {'enum': POS}, 'zh': S, 'zh_hant': S, 'register': REG})},
@@ -58,7 +59,8 @@ SCHEMAS = {
     'phrases': obj({
         'id': {'type': 'string', 'pattern': r'^ph_'}, 'phrase': S, 'layer': {'enum': ['phrase']}, 'type': {'enum': ['phrv', 'idiom', 'phrase', 'compound']},
         'senses': {'type': 'array', 'items': obj({'sense_id': S, 'pos': {'enum': POS}, 'zh': S, 'zh_hant': S,
-                                               'en_short': S, 'register': REG, 'examples': EXAMPLES}, optional=('examples',))},
+                                               'en_short': S, 'register': REG, 'examples': EXAMPLES, 'patterns': SA},
+                                               optional=('examples', 'patterns'))},
         'level': {'enum': LEVEL}, 'level_estimated': B, 'kid_safe': B, 'confidence': {'enum': ['medium', 'low']},
         'reviewed': B, 'meta': META, 'lookup_forms': SA}, optional=('lookup_forms',)),
     'collocations': obj({
@@ -97,6 +99,8 @@ def check(v, sch, path=''):
             if e:
                 return e
     if isinstance(v, list) and 'items' in sch:
+        if sch.get('uniqueItems') and any(x in v[:i] for i, x in enumerate(v)):
+            return f'{path}: 数组项重复'
         for i, x in enumerate(v):
             e = check(x, sch['items'], f'{path}[{i}]')
             if e:

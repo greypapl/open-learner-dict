@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "open-learner-dict/1.0.0/phrases.schema.json",
+  "$id": "open-learner-dict/1.1.0/phrases.schema.json",
   "title": "open-learner-dict phrases (one object per JSONL line)",
   "type": "object",
   "properties": {
@@ -86,6 +86,12 @@
                 "zh_hant"
               ],
               "additionalProperties": false
+            }
+          },
+          "patterns": {
+            "type": "array",
+            "items": {
+              "type": "string"
             }
           }
         },

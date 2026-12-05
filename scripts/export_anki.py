@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import sys
 from html import escape
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -84,9 +85,9 @@ def records(directory, layer):
             yield json.loads(line)
 
 
-def pronunciation(row):
+def pronunciation(row, clips=None):
     return '　'.join(
-        f'{accent} /{escape(row[field])}/'
+        f'{accent} /{escape(row[field])}/' + (clips or {}).get(accent.lower(), '')
         for accent, field in ACCENTS
         if row.get(field)
     )
@@ -100,7 +101,7 @@ def badges(*labels):
     return ''.join(f'<span class="badge">{escape(label)}</span>' for label in labels)
 
 
-def render_senses(row, chinese):
+def render_senses(row, chinese, audio=None):
     lang = language(chinese)
     rendered = ['<ol>']
     for sense in row['senses']:
@@ -112,7 +113,8 @@ def render_senses(row, chinese):
             f'<div class="definition" lang="en">{escape(sense["en_short"])}</div>'
         )
         if any(sense.get(field) for _, field in ACCENTS):
-            ipa = pronunciation({field: sense.get(field) or row.get(field) for _, field in ACCENTS})
+            ipa = pronunciation({field: sense.get(field) or row.get(field) for _, field in ACCENTS},
+                                (audio or {}).get(sense['sense_id']))
             rendered.append(f'<div class="ipa">{ipa}</div>')
         if sense.get('patterns'):
             patterns = ''.join(f'<span class="pattern">{escape(pattern)}</span>'
@@ -141,24 +143,30 @@ def render_usage_notes(row, chinese):
     return ''.join(rendered)
 
 
-def note_fields(row, chinese, attribution):
+def note_fields(row, chinese, attribution, audio=None):
     label_index = 2 if chinese == 'zh_hant' else 1
     labels = badges(row['level'], *(meta[label_index] for tag, meta in EXAMS.items() if tag in row['exam_tags']))
+    labels += badges(*(tag.upper() for tag in row.get('list_tags', [])))
     has_default_sense = any(not any(sense.get(field) for _, field in ACCENTS)
                             for sense in row['senses'])
-    ipa = pronunciation(row) if has_default_sense else ''
+    ipa = pronunciation(row, (audio or {}).get(row['id'])) if has_default_sense else ''
+    if audio and not has_default_sense:
+        defaults = {field: row.get(field) for _, field in ACCENTS if any(not s.get(field) for s in row['senses'])}
+        ipa = pronunciation(defaults, audio.get(row['id']))
     return [escape(row.get('standard_form') or row['word']), labels, ipa,
-            render_senses(row, chinese) + render_usage_notes(row, chinese), attribution]
+            render_senses(row, chinese, audio) + render_usage_notes(row, chinese), attribution]
 
 
-def phrase_fields(row, chinese, attribution):
+def phrase_fields(row, chinese, attribution, audio=None):
     hant = chinese == 'zh_hant'
     body = render_senses(row, chinese)
     if forms := row.get('lookup_forms'):
         label = '常見變形與寫法' if hant else '常见变形与写法'
         items = ' · '.join(escape(form) for form in forms)
         body += f'<aside class="forms"><h2 lang="{language(chinese)}">{label}</h2><p lang="en">{items}</p></aside>'
-    return [escape(row['phrase']), badges(row['level'], PHRASE_TYPES[row['type']][hant]), '', body, attribution]
+    clips = (audio or {}).get(row['id'])
+    audio_html = '　'.join(f'{accent}{clips[accent.lower()]}' for accent, _ in ACCENTS if clips and accent.lower() in clips)
+    return [escape(row['phrase']), badges(row['level'], PHRASE_TYPES[row['type']][hant]), audio_html, body, attribution]
 
 
 def custom_deck(genanki, name, attribution, hant=False):
@@ -180,13 +188,14 @@ def main():
     parser.add_argument('--kid-safe', action='store_true', help='Require kid_safe=true in the high-frequency deck')
     parser.add_argument('--chinese', choices=('hant', 'hans'), help='Chinese script (default hans)')
     parser.add_argument('--split-exams', action='store_true', help='Also export five complete exam decks')
-    parser.add_argument('--export-suite', action='store_true', help='Export the fixed 14-deck suite to exports/')
+    parser.add_argument('--export-suite', action='store_true', help='Export the release deck suite to exports/')
+    parser.add_argument('--audio-dir', type=Path, help='Embed existing MP3s from a build_audio.py output directory')
     args = parser.parse_args()
     if args.release_dir is None:
         args.release_dir = ROOT / 'release/1.0.0'
     if args.export_suite and any((args.output, args.deck_name is not None, args.limit is not None,
                                  args.level, args.kid_safe, args.chinese, args.split_exams)):
-        parser.error('--export-suite 使用固定的输出路径、筛选条件和简繁设置，只可另指定 --release-dir')
+        parser.error('--export-suite 使用固定的输出路径、筛选条件和简繁设置')
     limit = 10000 if args.limit is None else args.limit
     if limit < 0:
         parser.error('--limit 必须大于或等于 0')
@@ -205,28 +214,50 @@ def main():
     except ImportError as error:
         parser.error(f'需要 genanki==0.13.1（{error}）')
     manifest = json.loads((args.release_dir / 'MANIFEST.json').read_text(encoding='utf-8'))
+    audio = {}
+    if args.audio_dir:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from audio_manifest import MANIFEST_NAME, load_audio, media_name
+
+        try:
+            audio = load_audio(args.audio_dir / MANIFEST_NAME, manifest['version'])
+        except (OSError, ValueError, KeyError) as error:
+            parser.error(str(error))
     version = escape(manifest['version'])
     attribution = (
         f'<a href="{SOURCE}">greypapl / open-learner-dict contributors</a> · v{version} · '
         f'<a href="{LICENSE}">CC BY-SA 4.0</a> · Adapted for Anki'
     )
+    description = attribution
+    if manifest.get('stats', {}).get('list_tags'):
+        description += (
+            '<br><a href="https://www.newgeneralservicelist.com/word-lists">NGSL and NAWL 1.2</a>'
+            ' by Charles Browne, Brent Culligan and Joseph Phillips (CC BY-SA 4.0).'
+        )
     model = genanki.Model(
         1675482093, 'Open Learner Dictionary · Recognition',
         fields=[{'name': name} for name in ('Word', 'Level', 'IPA', 'Senses', 'Attribution')],
         templates=[{'name': 'English → 中文', 'qfmt': FRONT, 'afmt': BACK}],
         css=CSS,
     )
-    deck, namespace = (custom_deck(genanki, name, attribution) if name is not None else
-                       (genanki.Deck(1743692075, DECK_NAME, description=attribution), NAMESPACE))
+    deck, namespace = (custom_deck(genanki, name, description) if name is not None else
+                       (genanki.Deck(1743692075, DECK_NAME, description=description), NAMESPACE))
     exam_decks = {tag: genanki.Deck(EXAMS[tag][0], f'{DECK_NAME} · {EXAMS[tag][1]}',
-                                  description=attribution) for tag in exam_paths}
+                                  description=description) for tag in exam_paths}
     exam_words = {tag: [] for tag in exam_paths}
     chinese = 'zh_hant' if args.chinese == 'hant' else 'zh'
     cefr_decks = {}
+    list_decks = {}
+    list_words = {}
+    deck_media = {}
     if args.export_suite:
-        cefr_decks = {level: custom_deck(genanki, f'CEFR {level}', attribution) for level in LEVELS[:5]}
-        top3000 = custom_deck(genanki, '高频速记 3000', attribution)
-        top_hant = custom_deck(genanki, '高頻 10000（繁體）', attribution, hant=True)
+        cefr_decks = {level: custom_deck(genanki, f'CEFR {level}', description) for level in LEVELS[:5]}
+        top3000 = custom_deck(genanki, '高频速记 3000', description)
+        top_hant = custom_deck(genanki, '高頻 10000（繁體）', description, hant=True)
+        for tag in ('nawl', 'ngsl'):
+            if (args.release_dir / 'wordlists' / f'{tag}.txt').is_file():
+                list_decks[tag] = custom_deck(genanki, tag.upper(), description)
+                list_words[tag] = []
     # core.jsonl and the exam wordlists are both written in rank order.
     for row in records(args.release_dir, 'core'):
         targets = []
@@ -245,12 +276,28 @@ def main():
                 targets.append((*top3000, 'zh'))
             if row['rank'] <= 10000:
                 targets.append((*top_hant, 'zh_hant'))
+            for tag in row.get('list_tags', []):
+                if tag not in list_decks:
+                    parser.error(f'缺少词表 wordlists/{tag}.txt')
+                list_words[tag].append(row['word'])
+                targets.append((*list_decks[tag], 'zh'))
+        row_audio = {}
+        media = set()
+        if targets and audio:
+            for record_id in (row['id'], *(sense['sense_id'] for sense in row['senses'])):
+                if record_id in audio:
+                    clips = {accent: media_name(resource) for accent, resource in audio[record_id].items()}
+                    row_audio[record_id] = {accent: f' [sound:{filename}]' for accent, filename in clips.items()}
+                    media.update(clips.values())
         rendered = {}
         for target, note_namespace, script in targets:
             if script not in rendered:
-                rendered[script] = note_fields(row, script, attribution)
+                rendered[script] = note_fields(row, script, attribution, row_audio)
+            if media:
+                deck_media.setdefault(target.deck_id, set()).update(media)
             target.add_note(genanki.Note(
-                model=model, fields=rendered[script], tags=[f'CEFR::{row["level"]}', *row['exam_tags']],
+                model=model, fields=rendered[script],
+                tags=[f'CEFR::{row["level"]}', *row['exam_tags'], *row.get('list_tags', [])],
                 guid=genanki.guid_for(note_namespace, row['id']),
             ))
         if not exam_decks and limit and len(deck.notes) == limit:
@@ -263,13 +310,22 @@ def main():
             parser.error(f'找不到考试词表 {wordlist}')
         if not words or len(words) != len(set(words)) or words != wordlist.read_text(encoding='utf-8').splitlines():
             parser.error(f'{wordlist} 与主词典的考试标签不一致')
+    for tag, words in list_words.items():
+        wordlist = args.release_dir / 'wordlists' / f'{tag}.txt'
+        if not words or len(words) != len(set(words)) or words != wordlist.read_text(encoding='utf-8').splitlines():
+            parser.error(f'{wordlist} 与主词典的词表标签不一致')
     jobs = [(output, deck), *((path, exam_decks[tag]) for tag, path in exam_paths.items())]
     if args.export_suite:
         phrase_deck = genanki.Deck(1743692081, f'{DECK_NAME} · A1–B2 核心短语', description=attribution)
         for row in records(args.release_dir, 'phrases'):
             if row['level'] in PHRASE_LEVELS:
+                row_audio = {}
+                if audio and row['id'] in audio:
+                    clips = {accent: media_name(resource) for accent, resource in audio[row['id']].items()}
+                    row_audio[row['id']] = {accent: f' [sound:{filename}]' for accent, filename in clips.items()}
+                    deck_media.setdefault(phrase_deck.deck_id, set()).update(clips.values())
                 phrase_deck.add_note(genanki.Note(
-                    model=model, fields=phrase_fields(row, 'zh', attribution),
+                    model=model, fields=phrase_fields(row, 'zh', attribution, row_audio),
                     tags=[f'CEFR::{row["level"]}', f'Phrase::{row["type"]}'],
                     guid=genanki.guid_for(f'{NAMESPACE}-phrases-a1-b2', row['id']),
                 ))
@@ -280,9 +336,11 @@ def main():
             if not target.notes:
                 parser.error(f'{path.name} 没有符合条件的词条或短语')
     output.parent.mkdir(parents=True, exist_ok=True)
+    jobs.extend((output.parent / f'{NAMESPACE}-{tag}.apkg', extra) for tag, (extra, _) in list_decks.items())
     with TemporaryDirectory(dir=output.parent) as temporary:
         for path, target in jobs:
-            genanki.Package(target).write_to_file(Path(temporary) / path.name)
+            media_files = [str(args.audio_dir / filename) for filename in sorted(deck_media.get(target.deck_id, ()))]
+            genanki.Package(target, media_files=media_files).write_to_file(Path(temporary) / path.name)
         for path, target in jobs:
             (Path(temporary) / path.name).replace(path)
             print(f'{path} · {len(target.notes):,} 张卡片')

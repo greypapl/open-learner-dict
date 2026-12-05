@@ -324,6 +324,16 @@ for i, r in enumerate(core, 1):
     r['layer'] = 'core'
     r['reviewed'] = True
     r.pop('freq_rank_raw', None)
+core_by_id = {row['id']: row for row in core}
+for location, tag_row in learning_rows('wordlist-tags.jsonl'):
+    target = core_by_id.get(tag_row.get('entry_id'))
+    tags = tag_row.get('list_tags')
+    if (target is None or target['word'] != tag_row.get('word') or 'list_tags' in target
+            or not learning_strings(tags) or not set(tags) <= {'nawl', 'ngsl'}):
+        die(f'{location} 无效或重复的官方词表标签')
+    target['list_tags'] = tags
+del core_by_id
+
 # 例句（scripts/examples.py 生成：work/merged/examples.jsonl {sense_id, en, zh, reviewed, revised}）；繁体：hant.py X 块校对过要改的用覆盖，其余安全转换
 EX = {}
 if (M / 'examples.jsonl').exists():
@@ -357,6 +367,39 @@ for r in core:
             n_th += 1
 if len(TH) != n_th:
     die(f'同反义词里有 {len(TH) - n_th} 条 sense_id 不在主词典里')
+# 大小写勘误（data/learning/casing-errata.jsonl）：修复漏网全大写缩写/专有词，及大小写分义词义项提示与例句
+canonical_map = {}
+core_by_id = {r['id']: r for r in core}
+seen_casing = set()
+for location, crow in learning_rows('casing-errata.jsonl'):
+    entry_id = crow.get('entry_id')
+    entry = core_by_id.get(entry_id)
+    if entry is None or entry['word'] != crow.get('word') or entry_id in seen_casing:
+        die(f'{location} 大小写勘误词条不匹配或重复：{entry_id}')
+    seen_casing.add(entry_id)
+    old_word = entry['word']
+    if 'canonical_word' in crow:
+        new_word = crow['canonical_word']
+        if not isinstance(new_word, str) or new_word.lower() != old_word.lower() or new_word == old_word:
+            die(f'{location} 无效的 canonical_word：{new_word!r}')
+        entry['word'] = new_word
+        canonical_map[old_word] = new_word
+        pat = re.compile(r'\b' + re.escape(old_word) + r'\b')
+        for s in entry['senses']:
+            for ex in s.get('examples', []):
+                ex['en'] = pat.sub(new_word, ex['en'])
+    for sc in crow.get('sense_casing', []):
+        sid, form = sc.get('sense_id'), sc.get('form')
+        sense = next((s for s in entry['senses'] if s['sense_id'] == sid), None)
+        if sense is None or not isinstance(form, str) or form.lower() != old_word.lower():
+            die(f'{location} 无效的 sense_casing：{sc!r}')
+        pats = sense.setdefault('patterns', [])
+        if form not in pats:
+            pats.insert(0, form)
+        pat = re.compile(r'\b' + re.escape(old_word) + r'\b')
+        for ex in sense.get('examples', []):
+            ex['en'] = pat.sub(form, ex['en'])
+del core_by_id
 core_words = {r['word'] for r in core}
 core_lower = {r['word'].lower() for r in core}
 
@@ -460,6 +503,8 @@ for r in load('phrases.jsonl'):
 phrases_by_id = {r['id']: r for r in out_phr}
 edited_phrase_senses = set()
 for location, row in learning_rows('phrase-*.jsonl'):
+    if location.startswith('phrase-errata.jsonl:'):
+        continue
     sense_id = row['sense_id']
     phrase_id, _, _ = sense_id.rpartition('.')
     phrase = phrases_by_id.get(phrase_id)
@@ -490,6 +535,41 @@ for location, row in learning_rows('phrase-*.jsonl'):
         aliases = phrase.setdefault('lookup_forms', [])
         if key not in aliases:
             aliases.append(key)
+errata_senses = set()
+for location, row in learning_rows('phrase-errata.jsonl'):
+    sense_id = row.get('sense_id', '')
+    phrase_id = sense_id.rpartition('.')[0]
+    phrase = phrases_by_id.get(phrase_id)
+    fields = {'pos', 'zh', 'zh_hant', 'en_short'}
+    changes = {field: row[field] for field in sorted(fields & row.keys())}
+    patterns = row.get('patterns')
+    examples = row.get('examples_add')
+    if (phrase is None or phrase['phrase'] != row.get('phrase') or sense_id in errata_senses
+            or row.keys() - fields - {'phrase', 'sense_id', 'patterns', 'examples_add'}
+            or not (changes or patterns or examples)
+            or not all(isinstance(value, str) and value.strip() for value in changes.values())
+            or ('zh' in changes) != ('zh_hant' in changes)
+            or ('pos' in changes and changes['pos'] not in POS)
+            or len(changes.get('en_short', '').split()) > 12
+            or ('patterns' in row and not learning_strings(patterns))):
+        die(f'{location} 无效或重复的短语勘误')
+    if 'examples_add' in row:
+        validate_learning_examples(examples, location)
+    sense = next((s for s in phrase['senses'] if s['sense_id'] == sense_id), None)
+    if sense is None:
+        if sense_id != f'{phrase_id}.{len(phrase["senses"]) + 1}' or changes.keys() != fields or not examples:
+            die(f'{location} 新义项需要连续 ID、完整释义和例句')
+        sense = {'sense_id': sense_id, 'register': []}
+        phrase['senses'].append(sense)
+    sense.update(changes)
+    if patterns:
+        sense['patterns'] = patterns
+    if examples:
+        current = sense.setdefault('examples', [])
+        if {ex['en'] for ex in current} & {ex['en'] for ex in examples}:
+            die(f'{location} 例句已存在')
+        current.extend(examples)
+    errata_senses.add(sense_id)
 del phrases_by_id
 
 # ---------- 搭配层 ----------
@@ -507,7 +587,8 @@ known = core_words | {r['word'] for r in out_gloss}
 out_inf = []
 for r in load('inflections.jsonl'):
     f = r['form']
-    lem = [l for l in r['lemmas'] if l['lemma'] in known]
+    lem = [{**l, 'lemma': canonical_map.get(l['lemma'], l['lemma'])}
+           for l in r['lemmas'] if canonical_map.get(l['lemma'], l['lemma']) in known]
     if not lem or (f.isupper() and len(f) > 1 and all(l['lemma'].islower() for l in lem)):
         continue  # ECDICT 里全大写的重复形式（ACES → ace）
     out_inf.append({'form': f, 'lemmas': [{'lemma': l['lemma'], 'types': l['types']} for l in lem], 'is_headword': f in known})
@@ -607,10 +688,10 @@ wcsv('lookup_aliases.csv', ['key', 'target', 'kind'],
      [[key, lookup_aliases[key]['target'], lookup_aliases[key]['kind']] for key in sorted(lookup_aliases)])
 
 wcsv('core.csv', ['id', 'word', 'standard_form', 'rank', 'zipf', 'zipf_source', 'sense_id', 'pos', 'zh', 'zh_hant', 'en_short', 'register', 'ipa_us', 'ipa_uk', 'syllables', 'level',
-                  'exam_tags', 'word_family', 'spelling_variants', 'offensive', 'kid_safe', 'game_ok', 'confidence', 'review_status', 'sense_ipa_us', 'sense_ipa_uk', 'grammar_tag'],
+                  'exam_tags', 'word_family', 'spelling_variants', 'offensive', 'kid_safe', 'game_ok', 'confidence', 'review_status', 'sense_ipa_us', 'sense_ipa_uk', 'grammar_tag', 'list_tags'],
      [[r['id'], r['word'], r.get('standard_form', ''), r['rank'], r['zipf'], r['zipf_source'], s['sense_id'], s['pos'], s['zh'], s['zh_hant'], s['en_short'], J(s['register']), r['ipa_us'], r['ipa_uk'],
        r['syllables'], r['level'], J(r['exam_tags']), J(r['word_family']), J(r['spelling_variants']), r['offensive'] or '',
-       int(r['kid_safe']), int(r['game_ok']), r['confidence'], r['review_status'], s.get('ipa_us'), s.get('ipa_uk'), s.get('grammar_tag')]
+       int(r['kid_safe']), int(r['game_ok']), r['confidence'], r['review_status'], s.get('ipa_us'), s.get('ipa_uk'), s.get('grammar_tag'), J(r.get('list_tags'))]
       for r in core for s in r['senses']])
 wcsv('gloss.csv', ['id', 'word', 'zipf', 'sense_id', 'pos', 'zh', 'zh_hant', 'register', 'kid_safe'],
      [[r['id'], r['word'], r['zipf'], s['sense_id'], s['pos'], s['zh'], s['zh_hant'], J(s['register']), int(r['kid_safe'])] for r in out_gloss for s in r['senses']])
@@ -629,8 +710,8 @@ wcsv('phrase_examples.csv', ['sense_id', 'phrase_id', 'phrase', 'en', 'zh', 'zh_
 wcsv('phrase_lookup_forms.csv', ['phrase_id', 'phrase', 'form'],
      [[r['id'], r['phrase'], form] for r in out_phr for form in r.get('lookup_forms', [])])
 wcsv('sense_patterns.csv', ['sense_id', 'entry_id', 'word', 'pattern'],
-     [[s['sense_id'], r['id'], r['word'], pattern]
-      for r in core for s in r['senses'] for pattern in s.get('patterns', [])])
+     [[s['sense_id'], r['id'], r.get('word', r.get('phrase')), pattern]
+      for r in chain(core, out_phr) for s in r['senses'] for pattern in s.get('patterns', [])])
 usage_rows = [(r['id'], r['word'], kind, r[kind]['zh'], r[kind]['zh_hant'])
               for r in core for kind in USAGE_KINDS if kind in r]
 wcsv('usage_notes.csv', ['entry_id', 'word', 'kind', 'zh', 'zh_hant'], usage_rows)
@@ -644,6 +725,8 @@ by = defaultdict(list)
 for r in core:
     for t in r['exam_tags']:
         by['exam-' + t].append(r['word'])
+    for t in r.get('list_tags', []):
+        by[t].append(r['word'])
     by['cefr-' + r['level']].append(r['word'])
     if r['game_ok'] and r['kid_safe']:
         by['game-kid-safe'].append(r['word'])
@@ -657,7 +740,7 @@ con = sqlite3.connect(db)
 con.executescript('''
 CREATE TABLE entries(id TEXT PRIMARY KEY, word TEXT NOT NULL, standard_form TEXT, layer TEXT NOT NULL, rank INTEGER, zipf REAL, zipf_source TEXT, ipa_us TEXT, ipa_uk TEXT,
   syllables TEXT, level TEXT, exam_tags TEXT, word_family TEXT, spelling_variants TEXT, affixes TEXT, inflections TEXT, offensive TEXT,
-  kid_safe INTEGER, game_ok INTEGER, confidence TEXT, reviewed INTEGER, review_status TEXT);
+  kid_safe INTEGER, game_ok INTEGER, confidence TEXT, reviewed INTEGER, review_status TEXT, list_tags TEXT);
 CREATE TABLE senses(sense_id TEXT PRIMARY KEY, entry_id TEXT NOT NULL, idx INTEGER, pos TEXT, zh TEXT, zh_hant TEXT,
   en_short TEXT, register TEXT, ipa_us TEXT, ipa_uk TEXT, grammar_tag TEXT);
 CREATE TABLE examples(sense_id TEXT NOT NULL, idx INTEGER, en TEXT NOT NULL, zh TEXT, zh_hant TEXT);
@@ -677,12 +760,12 @@ CREATE TABLE lookup(key TEXT NOT NULL, layer TEXT NOT NULL, id TEXT NOT NULL);
 CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT);
 ''')
 js = lambda x: json.dumps(x, ensure_ascii=False)
-con.executemany('INSERT INTO entries VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+con.executemany('INSERT INTO entries VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
                 [(r['id'], r['word'], r.get('standard_form'), 'core', r['rank'], r['zipf'], r['zipf_source'], r['ipa_us'], r['ipa_uk'], r['syllables'], r['level'], js(r['exam_tags']),
                   js(r['word_family']), js(r['spelling_variants']), js(r['affixes']), js(r['inflections']), r['offensive'], int(r['kid_safe']),
-                  int(r['game_ok']), r['confidence'], 1, r['review_status']) for r in core] +
+                  int(r['game_ok']), r['confidence'], 1, r['review_status'], js(r.get('list_tags', []))) for r in core] +
                 [(r['id'], r['word'], None, 'gloss', None, r['zipf'], r['zipf_source'], None, None, None, None, '[]', '[]', '[]', '[]', '{}', None, int(r['kid_safe']),
-                  None, 'low', 0, None) for r in out_gloss])
+                  None, 'low', 0, None, '[]') for r in out_gloss])
 con.executemany('INSERT INTO senses VALUES(?,?,?,?,?,?,?,?,?,?,?)',
                 [(s['sense_id'], r['id'], i, s['pos'], s['zh'], s.get('zh_hant'), s.get('en_short'), js(s['register']),
                   s.get('ipa_us'), s.get('ipa_uk'), s.get('grammar_tag'))
@@ -691,7 +774,7 @@ con.executemany('INSERT INTO examples VALUES(?,?,?,?,?)',
                 [(s['sense_id'], i, e['en'], e['zh'], e['zh_hant'])
                  for r in core + out_phr for s in r['senses'] for i, e in enumerate(s.get('examples', []), 1)])
 con.executemany('INSERT INTO sense_patterns VALUES(?,?,?)',
-                [(s['sense_id'], i, pattern) for r in core for s in r['senses']
+                [(s['sense_id'], i, pattern) for r in chain(core, out_phr) for s in r['senses']
                  for i, pattern in enumerate(s.get('patterns', []), 1)])
 con.executemany('INSERT INTO usage_notes VALUES(?,?,?,?)',
                 ((entry_id, kind, zh, zh_hant) for entry_id, _, kind, zh, zh_hant in usage_rows))
@@ -722,7 +805,8 @@ counts = {'core': len(core), 'core_senses': sum(len(r['senses']) for r in core),
           'lookup_aliases': len(lookup_aliases),
           'usage_note_entries': len(usage_entry_ids), 'usage_notes': len(usage_rows),
           'grammar_tagged_senses': sum(grammar_counts.values()),
-          'sense_patterns': sum(len(s.get('patterns', [])) for r in core for s in r['senses']), 'thesaurus_senses': n_th}
+          'sense_patterns': sum(len(s.get('patterns', [])) for r in chain(core, out_phr) for s in r['senses']),
+          'thesaurus_senses': n_th}
 con.executemany('INSERT INTO meta VALUES(?,?)', [('version', VERSION), ('license', 'CC BY-SA 4.0')] + [(k, str(v)) for k, v in counts.items()])
 con.commit(); con.execute('VACUUM'); con.close()
 
@@ -736,6 +820,7 @@ stats = {'core_confidence': dict(Counter(r['confidence'] for r in core)), 'core_
          'core_level': dict(Counter(r['level'] for r in core)), 'phrase_type': dict(Counter(r['type'] for r in out_phr)),
          'phrase_level': dict(Counter(r['level'] for r in out_phr)), 'collocation_pattern': dict(Counter(r['pattern'] for r in out_col)),
          'zh_hant_reviewed': len(HANT),
+         'list_tags': dict(sorted(Counter(tag for row in core for tag in row.get('list_tags', [])).items())),
          'examples_filled': sum(1 for r in core for s in r['senses'] if s.get('examples'))}
 (OUT / 'MANIFEST.json').write_text(json.dumps({'name': 'open-learner-dict', 'version': VERSION, 'license': 'CC BY-SA 4.0',
                                                'counts': counts, 'stats': stats, 'files': files}, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "open-learner-dict/1.0.0/core.schema.json",
+  "$id": "open-learner-dict/1.1.0/core.schema.json",
   "title": "open-learner-dict core (one object per JSONL line)",
   "type": "object",
   "properties": {
@@ -291,6 +291,16 @@
     },
     "meta": {
       "type": "object"
+    },
+    "list_tags": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "nawl",
+          "ngsl"
+        ]
+      },
+      "uniqueItems": true
     }
   },
   "required": [

@@ -2,16 +2,16 @@
 
 [![Release](https://img.shields.io/github/v/release/greypapl/open-learner-dict?label=release)](https://github.com/greypapl/open-learner-dict/releases)
 [![Entries](https://img.shields.io/badge/lookup%20keys-221k%2B-blue)](#数据规模)
-[![MDX](https://img.shields.io/badge/MDX%20(Eudic%2FGoldenDict)-27.5%20MB-blueviolet)](https://github.com/greypapl/open-learner-dict/releases)
-[![Anki](https://img.shields.io/badge/Anki-14%20decks-0ea5e9)](https://github.com/greypapl/open-learner-dict/releases)
+[![MDX](https://img.shields.io/badge/MDX%20(Eudic%2FGoldenDict)-30.9%20MB%20%2B%20327%20MB%20MDD-blueviolet)](https://github.com/greypapl/open-learner-dict/releases)
+[![Anki](https://img.shields.io/badge/Anki-16%20decks%20(text%20%2B%20audio)-0ea5e9)](https://github.com/greypapl/open-learner-dict/releases)
 [![Data License: CC BY-SA 4.0](https://img.shields.io/badge/Data-CC%20BY--SA%204.0-lightgrey.svg)](LICENSE-DATA)
 [![Code License: MIT](https://img.shields.io/badge/Code-MIT-green.svg)](LICENSE)
 
-**新一代开源结构化英汉双解词典（简繁双轨 · 欧路/GoldenDict MDX · 14 份 Anki 牌组 · SQLite/JSONL/CSV）** —— 零版权负担、全量从头撰写、多模型交叉审校，普通学习者与开发者双端开箱即用。
+**新一代开源结构化英汉双解词典（简繁双轨 · 纯英英一键切换 · 欧路/GoldenDict MDX + Qwen3-TTS 离线双音 MDD · 16 份 Anki 牌组 · SQLite/JSONL/CSV）** —— 零版权负担、全量从头撰写、多模型交叉审校，普通学习者与开发者双端开箱即用。
 
-**The modern, open-source, structured English–Chinese learner dictionary** built from scratch — clean licensing, Simplified & Traditional Chinese, Eudic/GoldenDict MDX with light/dark mode, 14 Anki decks, bilingual examples, grammar tags, usage notes, collocations, and an internal thesaurus graph out of the box.
+**The modern, open-source, structured English–Chinese learner dictionary** built from scratch — clean licensing, Simplified & Traditional Chinese, pure-CSS English-only toggle, Eudic/GoldenDict MDX with light/dark mode and optional offline US/UK Qwen3-TTS 1.7B audio, 16 Anki decks (text + audio), NGSL/NAWL academic lists, bilingual examples, grammar tags, usage notes, collocations, and an internal thesaurus graph out of the box.
 
-> 当前正式版 **v1.0.0**：包含主词典 **86,851 词**（105,827 义项）、简释 **50,969 条**、专名 **12,928 条**、短语 **13,153 条**、强搭配 **5,016 条**、变形反查 **43,920 条**、**221,677 个统一查词键**，内置 **41,525 句双语例句**（前 2,000 高频词双例句 + A1–B2 全部 5,643 条核心短语全例句）、**15,235 条语法细标**（`[C]/[U]/[vt.]/[vi.]`）、**1,021 条易错提醒与近义词辨析** 及 **56,375 条同反义关系**。质量与验收报告见 [reports/quality-1.0.0.md](reports/quality-1.0.0.md)。
+> 当前正式版 **v1.1.0**：包含主词典 **86,851 词**（105,827 义项）、简释 **50,969 条**、专名 **12,928 条**、短语 **13,153 条**、强搭配 **5,016 条**、变形反查 **43,920 条**、**221,677 个统一查词键**，内置 **41,531 句双语例句**（前 2,000 高频词双例句 + A1–B2 全部 5,643 条核心短语全例句）、**15,235 条语法细标**（`[C]/[U]/[vt.]/[vi.]`）、**1,021 条易错提醒与近义词辨析**、**1,492 条句型**、**56,375 条同反义关系**、**NGSL 1.2（2,805 词）+ NAWL 1.2（952 词）学术词表**，以及基于 **Qwen3-TTS 1.7B（Apache-2.0）合成的 53,639 条离线英美双音发音**（覆盖 21,084 核心词 + 全部 5,643 条 A1–B2 核心短语）。质量与验收报告见 [reports/quality-1.0.0.md](reports/quality-1.0.0.md)。
 
 ---
 
@@ -97,25 +97,36 @@
 
 ## 10 秒快速上手
 
+> **第一次用 MDX / Anki？下载后打不开？** 请直接看图文步骤与排错指南 👉 **[零基础安装与使用指南（docs/INSTALL.md）](docs/INSTALL.md)**
+>
+> **新手安装避坑速查**：
+> 1. **先解压 `.zip` 再导入**：不要直接用手机系统点开 `.mdx` / `.mdd`，需在欧路词典 / GoldenDict / DictTango / Anki 里选择导入（Anki 导入 `.apkg`）。
+> 2. **三件套放同一文件夹且不要改名**：`open-learner-dict.mdx`、`open-learner-dict.css`、以及离线发音版的 `open-learner-dict.mdd` 必须同名同目录，否则样式或发音按钮会失效。
+> 3. **文字颜色异常 / 夜间看不清**：v1.1.0 已改为自动继承宿主 App 文字颜色，兼容白底、粉色/护眼皮肤与深色模式（v1.0.0 老用户只替换新版 `.css` 即可修复）。
+
 ### 1. 直接下载预构建发布包（推荐）
 
 前往 **[GitHub Releases](https://github.com/greypapl/open-learner-dict/releases)** 按需下载（均附 `SHA256SUMS.txt` 校验）：
 
-- **`open-learner-dict-1.0.0-mdx.zip`（27.5 MB）**—— **欧路词典（iOS/Android/Mac/Win）、GoldenDict-ng、DictTango、深蓝词典**开箱即用（含 `.mdx` + 同名 `.css`，支持深色模式与右上角一键繁简切换）
-- **`open-learner-dict-1.0.0-anki.zip`（19.9 MB）**—— **14 份独立 Anki 牌组**（中考/高考/四级/六级/考研 + CEFR A1–C1 + 高频 3k/10k 简繁 + A1–B2 核心短语 5,643 张）
-- **`open-learner-dict-1.0.0-sqlite.zip`（29.3 MB）**—— 应用/后端直连，内置统一 `lookup` 路由（221,677 查词键）
-- **`open-learner-dict-1.0.0-jsonl.zip`（16.0 MB）**—— 完整结构化数据，配合 [schema/](schema/) 做二次处理
-- **`open-learner-dict-1.0.0-csv.zip`（13.1 MB）**—— UTF-8 BOM CSV，Excel / Pandas 直开
-- **`open-learner-dict-1.0.0-wordlists.zip`（0.8 MB）**—— 12 份现成纯词表（CEFR A1–C2、中考/高考/四六级/考研、安全词表）
+- **`open-learner-dict-1.1.0-mdx.zip`（30.8 MB）**—— **欧路词典（iOS/Android/Mac/Win）、GoldenDict-ng、DictTango、深蓝词典**纯文字轻量版（含 `.mdx` + 同名 `.css`，支持深色模式与右上角一键 **EN 纯英英 / 繁简切换**）
+- **`open-learner-dict-1.1.0-mdx-audio.zip`（359.2 MB）**—— **离线发音完整版**（含带发音按钮 `.mdx` + `.css` + 327 MB `.mdd`，内置 Qwen3-TTS 1.7B 合成的 **53,639 条美英双音**：21,084 核心词 + 全部 5,643 条 A1–B2 核心短语）
+- **`open-learner-dict-1.1.0-anki.zip`（21.6 MB）**—— **16 份独立 Anki 纯文字牌组**（中考/高考/四级/六级/考研 + CEFR A1–C1 + **NGSL / NAWL 学术词表** + 高频 3k/10k 简繁 + A1–B2 核心短语 5,643 张）
+- **`open-learner-dict-1.1.0-anki-audio.zip`（948.5 MB）**—— **16 份全带 Qwen3-TTS 离线英美双音 MP3 的 Anki 牌组**（含 A1–B2 短语牌组）
+- **`open-learner-dict-1.1.0-sqlite.zip`（29.3 MB）**—— 应用/后端直连，内置统一 `lookup` 路由（221,677 查词键）
+- **`open-learner-dict-1.1.0-jsonl.zip`（16.0 MB）**—— 完整结构化数据，配合 [schema/](schema/) 做二次处理
+- **`open-learner-dict-1.1.0-csv.zip`（13.2 MB）**—— UTF-8 BOM CSV，Excel / Pandas 直开
+- **`open-learner-dict-1.1.0-wordlists.zip`（0.8 MB）**—— 14 份现成纯词表（CEFR A1–C2、中考/高考/四六级/考研、NGSL、NAWL、安全词表）
 
-从源码一键复现 `v1.0.0` 全套构建与校验（产物位于 `release/1.0.0/`）：
+> **自定义皮肤 / 深色模式说明**：v1.1.0 样式表改为继承宿主 App 文本色（不再用 `prefers-color-scheme` 强切浅色字），可同时兼容白底、粉色/护眼自定义皮肤与深色模式。如在极少数旧版客户端开启「强制夜间反色」后出现对比度异常，可在该词库设置中关闭夜间反色即可。
+
+从源码一键复现 `v1.1.0` 全套构建与校验（产物位于 `release/1.1.0/`）：
 
 ```powershell
-.venv\Scripts\python.exe -X utf8 -I scripts/release.py --version 1.0.0
-.venv\Scripts\python.exe -X utf8 -I scripts/make_schema.py --version 1.0.0
-.venv\Scripts\python.exe -X utf8 -I scripts/export_mdx.py --release-dir release/1.0.0
-.venv\Scripts\python.exe -X utf8 -I scripts/export_anki.py --release-dir release/1.0.0 --export-suite
-.venv\Scripts\python.exe -X utf8 -I scripts/evaluate_lookup.py --release-dir release/1.0.0 --mdx release/1.0.0/exports/open-learner-dict.mdx --require-pass
+.venv\Scripts\python.exe -X utf8 -I scripts/release.py --version 1.1.0
+.venv\Scripts\python.exe -X utf8 -I scripts/make_schema.py --version 1.1.0
+.venv\Scripts\python.exe -X utf8 -I scripts/export_mdx.py --release-dir release/1.1.0
+.venv\Scripts\python.exe -X utf8 -I scripts/export_anki.py --release-dir release/1.1.0 --export-suite
+.venv\Scripts\python.exe -X utf8 -I scripts/evaluate_lookup.py --release-dir release/1.1.0 --mdx release/1.1.0/exports/open-learner-dict.mdx --require-pass
 ```
 
 详细字段与导出说明见 [docs/DATA.md](docs/DATA.md)。

@@ -111,6 +111,7 @@ SELECT c.collocation, c.zh FROM collocation_headwords h JOIN collocations c ON c
 | `affixes` | string[] | 可辨认的标准前后缀（`un-`、`-ness`） |
 | `level` | string | CEFR A1–C2，**模型估计值**（`level_estimated` 恒为 true） |
 | `exam_tags` | string[] | `zk` 中考、`gk` 高考、`cet4`、`cet6`、`ky` 考研。来自 ECDICT 的标签 |
+| `list_tags` | string[]，可选 | 自 1.1.0 起，`ngsl`、`nawl` 分别对应官方 NGSL 1.2、NAWL 1.2。JSONL 缺字段表示未命中，CSV 为逗号分隔文本，SQLite `entries.list_tags` 为 JSON 数组 |
 | `offensive` | null \| `mild` \| `strong` | 冒犯程度 |
 | `kid_safe` | bool | false = 不宜儿童（冒犯、色情、毒品、暴力） |
 | `game_ok` | bool | false = 不适合拼词类游戏（缩写、专有名词、带连字符或撇号） |
@@ -121,6 +122,8 @@ SELECT c.collocation, c.zh FROM collocation_headwords h JOIN collocations c ON c
 首批覆盖 92 个多词性异音词的 293 个义项。发布脚本从 `data/sense-ipa.jsonl` 按 `sense_id` 应用标注，并核对词头和词性。以 CMUdict 的多读音词为筛选线索，再对照本库义项的含义逐条分配读音。例如 `record` 可按名词和动词区分，`lead` 的「领先地位」和「铅」则同为名词。标注为每种口音选一个宽式读音。本批只标注词典义项，`read` 的过去式读音属于词形变化。部分读音与词性对照参考 Cambridge 的发音页。[record](https://dictionary.cambridge.org/pronunciation/english/record) · [content](https://dictionary.cambridge.org/pronunciation/english/content) · [intern](https://dictionary.cambridge.org/pronunciation/english/intern)
 
 在 `csv/core.csv` 中，义项音标是 `sense_ipa_us` 和 `sense_ipa_uk` 两列，缺值为空。在 SQLite 中，义项音标是 `senses.ipa_us` 和 `senses.ipa_uk`，缺值为 `NULL`。词头字段仍提供默认读音。
+
+NGSL 和 NAWL 的词表成员以稳定 `entry_id` 记录在 `data/learning/wordlist-tags.jsonl`。官方词头按大小写无关的完整拼写匹配 `word`，找不到时再查 `standard_form`。`wordlists/ngsl.txt` 和 `wordlists/nawl.txt` 依主词典词频排序。NGSL 命中 2,805/2,809，未匹配 `I`、`north`、`conservative`、`criteria`。NAWL 命中 952/957，未匹配 `multi`、`neo`、`non`、`pre`、`trans`。署名与许可见 [NOTICE.md](../NOTICE.md)。
 
 从 `1.0.0-learning-preview.8` 起，`data/learning/usage_notes.jsonl` 按 `entry_id` 和 `word` 维护词条级用法增补。每行至少有一项，发布时合并到 `jsonl/core.jsonl`。CSV `usage_notes.csv` 和 SQLite `usage_notes` 每行存一种提示，`kind` 为 `usage_tip` 或 `synonym_note`。同一词条可以同时有两种提示。MDX 的提示卡随词条切换简繁。
 
@@ -161,23 +164,23 @@ SELECT c.collocation, c.zh FROM collocation_headwords h JOIN collocations c ON c
 
 - 没有人工校对；级别、冒犯程度都是模型判断。
 - 发现的错误记在 `data/errata.jsonl`，每次发布时自动应用。
-- 例句覆盖前 1 万名和全部 A1–C1 的主词条，以及全部 A1–B2 的短语。短语反查使用已有词头和已收录的原文写法。同义词、反义词覆盖前 1 万名和 A1–C1；发音音频还没有。
+- 例句覆盖前 1 万名和全部 A1–C1 的主词条，以及全部 A1–B2 的短语。短语反查使用已有词头和已收录的原文写法。同义词和反义词覆盖前 1 万名及 A1–C1。音频可用第 7.2 节的脚本单独构建。
 - gloss 层经过一轮 Opus 审核（`reviewed=true`，改 423 条、删 14 个拼写错误的词头），但审核偏保守：独立抽检查出的 12 条错误里它只主动改到 7 条（其余 5 条是人工按抽检结果补改的），所以估计仍有约 2–3% 的冷僻术语译名不准，`confidence` 仍为 low，建议在界面上标明「仅供参考」。proper 层经过两轮审核（`reviewed=true`，`meta.review = "proper-review-v2"`，`confidence = medium`，共 12,928 条）：第一轮（Opus）改了 363 个名字、补了 20 多个主要义项、修 39 个写法、删 23 个冗余复数；第二轮（P01–P06 由 Fable、P07–P09 由 Gemini 4 Neon 按更严口径复审）又改/增了 539 个名字（其中大陆译名变 165 个，并集中修正台湾译名与繁简误转）、修 4 个写法、删 3 条非专名/切词残片（`p_oreal`、`p_pipa`、`p_bodhisattvas`）。少数知名品牌的中文/台湾译名栏保留拉丁原名（如 YouTube、Instagram、JCB）。
 - `zh` 是大陆用语和译名（软件、奥巴马）；台湾用语见 `zh_hant`。
 - 主词典 86,851 条里约 7.2 万条是 C2 级的罕见词，学习类应用通常只需要 `rank` 靠前或 `level` ≤ C1 的部分。
 
 ## 7. 导出 MDX 和 Anki
 
-在仓库根目录运行以下 PowerShell 命令。MDX 和单独的 Anki 导出默认读取本地 `release/0.10.0/`，可用 `--release-dir` 选择有学习增补的版本。Anki 全套导出默认读取当前学习预览 `release/1.0.0-learning-preview.19/`。产物默认放在对应版本的 `exports/`。
+在仓库根目录运行以下 PowerShell 命令。省略 `--release-dir` 时读取 `release/1.0.0/`。产物默认放在对应版本的 `exports/`。
 
 ```powershell
 .venv\Scripts\python.exe -X utf8 -I -m pip install mdict-utils==1.3.14 genanki==0.13.1
-.venv\Scripts\python.exe -X utf8 -I scripts/export_mdx.py --release-dir release/1.0.0-learning-preview.19
-.venv\Scripts\python.exe -X utf8 -I scripts/export_anki.py --export-suite
+.venv\Scripts\python.exe -X utf8 -I scripts/export_mdx.py --release-dir release/1.1.0
+.venv\Scripts\python.exe -X utf8 -I scripts/export_anki.py --release-dir release/1.1.0 --export-suite
 ```
 
 - 将 `open-learner-dict.mdx` 加入支持 MDX 2.0 的词典应用，并将同名 `.css` 放在同一目录。词典包含主词典、简释、专名、短语、搭配和变形索引。卡片默认显示简体，可用卡片上的按钮切换至台湾繁体。查 `left` 可同时看到词条和原形链接，查 `went` 可跳转到 `go`。
-- 在 Anki 中用「文件 → 导入」打开所需的 `.apkg`。`--export-suite` 生成 14 份牌组，包括中考、高考、四级、六级、考研，A1 至 C1 各一级，高频前 3,000、高频前 10,000 简繁各一份，以及 A1–B2 核心短语。各牌组的笔记标识和复习进度独立。
+- 在 Anki 中用「文件 → 导入」打开所需的 `.apkg`。1.1.0 的 `--export-suite` 生成 16 份独立牌组，包括中考、高考、四级、六级、考研，A1 至 C1 各一级，高频前 3,000、高频前 10,000 简繁各一份，A1–B2 核心短语，以及 NGSL、NAWL。旧发布目录仍可按原词表导出。
 - 单词卡正面显示词头和等级标签，背面显示读音、分义项释义、句型、双语例句及可用的语法细标和用法提示。短语卡正面显示短语、CEFR 和类型，背面显示双语释义、双语例句及可用的常见变形与写法。两类卡片均适配夜间模式。单独导出时可用 `--chinese hant` 更新同一组笔记的中文字段。
 - 加上 `--split-exams` 会同时生成 `open-learner-dict-{zk,gk,cet4,cet6,ky}.apkg`，每份收录对应 `wordlists/exam-*.txt` 的全部词。不同牌组的笔记和复习进度独立，同一个词可能在多份牌组里出现。`--output` 可自定高频包文件名，考试包写入同一目录。`--limit 0`、`--level A1 --level A2`、`--kid-safe` 只筛选高频牌组。
 - 用 `--deck-name "CEFR A1" --output a1.apkg --level A1 --limit 0` 导出独立的 A1 专项牌组。更新同一专项时沿用 `--deck-name`，可保留笔记标识和复习进度。
@@ -188,10 +191,12 @@ SELECT c.collocation, c.zh FROM collocation_headwords h JOIN collocations c ON c
 
 学习增补记录在 `data/learning/core-*.jsonl` 和 `data/learning/phrase-*.jsonl`。发布脚本核对义项 ID 与词头，应用双轨释义、例句、句型和短语反查写法。新增义项使用词头下一个未用的连续序号。
 
+短语勘误在其他短语增补之后读取 `data/learning/phrase-errata.jsonl`。更新中文释义时同时提供简体与繁体，附加例句使用 `examples_add`。短语义项的 `patterns` 与主词典句型一起导出到 `sense_patterns.csv` 和 SQLite 的 `sense_patterns` 表。
+
 `core-depth-*.jsonl` 在其余主词典增补之后加载，按义项 ID 为原有义项追加例句。新义项含英文简释、简体和台湾繁体释义以及两条双语例句。发布脚本检查新增名词／动词的语法细标，以及已有异音词的美英音标。
 
 ```powershell
-.venv\Scripts\python.exe -X utf8 -I scripts/evaluate_lookup.py --release-dir release/1.0.0-learning-preview.19 --mdx release/1.0.0-learning-preview.19/exports/open-learner-dict.mdx --compare-with release/1.0.0-learning-preview.18 --require-pass
+.venv\Scripts\python.exe -X utf8 -I scripts/evaluate_lookup.py --release-dir release/1.1.0 --mdx release/1.1.0/exports/open-learner-dict.mdx --compare-with release/1.0.0 --require-pass
 ```
 
 评测读取 `benchmarks/lookup-*.jsonl`。`context` 供人工核对每题的目标义项，程序以 `query` 查词。含 `hits` 的用例要求返回完整的 `[layer, id]` 集合，空数组表示应无命中。其他用例按目标词条及可选义项字段验收。用 `--cases` 指定用例文件，`--require-pass` 在当前版有失败时退出，`--mdx` 可逐键比对 MDX 和 SQLite 的命中集合。[常用拼写变体评测](../reports/quality-1.0.0-learning-preview.6.md)
@@ -204,9 +209,25 @@ SELECT c.collocation, c.zh FROM collocation_headwords h JOIN collocations c ON c
 
 短语义项的例句评测可组合 `check.example`、`check.example_zh` 和 `check.example_zh_hant`。指定的原文片段须同时匹配同一条例句。
 
+### 7.2 离线发音（1.1.0）
+
+在 CUDA 机器上使用 Python 3.10–3.12 虚拟环境、适配驱动的 CUDA 版 PyTorch、带 `libmp3lame` 的 FFmpeg，以及 `kokoro==0.9.4`、`transformers<5`、`mdict-utils==1.3.14`。音频构建默认取词频前 20,000、考试、CEFR A1–C2、NGSL、NAWL 及义项带音标的词条的并集。当前每个主词条都有 CEFR 估计，因此默认覆盖整个主词典。可用 `--cefr-max C1` 缩小 CEFR 部分，其他选词条件照常生效。
+
+```powershell
+.\.venv\Scripts\python.exe -X utf8 -I scripts/build_audio.py --release-dir release/1.1.0 --device cuda --accent both
+.\.venv\Scripts\python.exe -X utf8 -I scripts/export_mdx.py --release-dir release/1.1.0 --audio-manifest release/1.1.0/exports/audio/audio-manifest.json --output release/1.1.0/exports/audio/open-learner-dict.mdx
+.\.venv\Scripts\python.exe -X utf8 -I scripts/export_anki.py --release-dir release/1.1.0 --audio-dir release/1.1.0/exports/audio --export-suite
+```
+
+Linux 使用 `.venv/bin/python -X utf8 -I`。首次运行从官方 Kokoro 模型库下载配置、权重和声音文件。已有模型可通过 `--model-dir` 指定，目录应包含 `config.json`、`kokoro-v1_0.pth` 和所选口音的 `voices/af_heart.pt` 或 `voices/bf_emma.pt`。`--limit 30 --device cpu` 可跑小样本，优先测试 record、lead、bow、suggest、software。用相同输出目录重跑可按缓存校验并复用 MP3。
+
+音标先映射到 Kokoro 的英语音素，再直接合成。缺失或无法映射的读音会记录到 `audio-report.json`。同一词、同一口音、同一义项读音可共用一个片段。音频为单声道、24 kHz、40 kbps MP3，FFmpeg 裁剪首尾静音并以 −16 LUFS 为归一化目标。
+
+带音频的 MDX、同名 CSS 与 MDD 放在同一目录。音频清单以稳定词条和义项 ID 记录资源，MDX 导出前检查 MDD 中的资源键。Anki 的 `--audio-dir` 从同一清单选取该牌组使用的 MP3。全套音频牌组写入现有 `exports/`，会替换同名纯文字牌组。若要并排保留，可在另一份发布目录导出整套，或对单个牌组使用 `--output`。
+
 ## 8. 版本与许可
 
-`release.py` 和 `make_schema.py` 当前默认生成及校验本地 `1.0.0-learning-preview.19`。
+构建本地 1.1.0 时，给 `release.py` 和 `make_schema.py` 传入 `--version 1.1.0`。
 
 - 语义化版本：字段含义不变只加数据 → 小版本；改字段 → 大版本。`id` 和 `sense_id` 跨版本稳定。
 - 数据：[CC BY-SA 4.0](../LICENSE-DATA)（署名、相同方式共享）。代码：[MIT](../LICENSE)。第三方来源见 [NOTICE.md](../NOTICE.md)。

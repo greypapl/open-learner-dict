@@ -3,6 +3,8 @@
 import argparse
 import hashlib
 import json
+import shutil
+import sys
 from collections import defaultdict
 from html import escape
 from pathlib import Path
@@ -121,35 +123,26 @@ CEFR_ORDER = {'A1': 1, 'A2': 2, 'B1': 3, 'B2': 4, 'C1': 5, 'C2': 6}
 MAX_COLLOCATIONS = 10
 MAX_PHRASES = 12
 
-# Compact, self-contained CSS tuned for Eudic (iOS/Android/macOS/Windows) and GoldenDict-ng.
-# Background stays transparent so it blends natively with light, sepia, dark, and OLED themes.
+# Compact, self-contained CSS tuned for Eudic (iOS/Android/macOS/Windows), DictTango, Anki, and GoldenDict-ng.
+# Inherits host text color so it stays legible on custom light/pink/sepia skins even when OS dark mode is on,
+# and never double-inverts with Android Eudic's night filter.
 CSS = """/* open-learner-dict stylesheet for Eudic / GoldenDict-ng */
 .od{
-  --fg:#0f172a;--fg2:#475569;--fg3:#64748b;--bd:rgba(100,116,139,.2);
-  --bg2:rgba(100,116,139,.07);--bg3:rgba(100,116,139,.13);--ac:#2563eb;
-  --ac-bg:rgba(37,99,235,.1);--pn:#2563eb;--pv:#059669;--pa:#d97706;--pd:#7c3aed;--po:#0891b2;
-  --ca:#059669;--cb:#2563eb;--cc:#7c3aed;--warn:#b45309;--warn-bg:rgba(217,119,6,.12);
+  --bd:rgba(128,128,128,.24);--bg2:rgba(128,128,128,.09);--bg3:rgba(128,128,128,.16);
+  --ac:#2563eb;--ac-bg:rgba(37,99,235,.11);--pn:#2563eb;--pv:#059669;--pa:#d97706;--pd:#7c3aed;--po:#0891b2;
+  --ca:#059669;--cb:#2563eb;--cc:#7c3aed;--warn:#b45309;--warn-bg:rgba(217,119,6,.13);
   font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
-  color:var(--fg);max-width:44rem;margin:0 auto;padding:2px 2px 6px;-webkit-text-size-adjust:100%
-}
-@media(prefers-color-scheme:dark){
-  .od{
-    --fg:#e2e8f0;--fg2:#94a3b8;--fg3:#94a3b8;
-    --bd:rgba(148,163,184,.22);--bg2:rgba(148,163,184,.1);--bg3:rgba(148,163,184,.18);
-    --ac:#60a5fa;--ac-bg:rgba(96,165,250,.16);--pn:#60a5fa;--pv:#34d399;--pa:#fbbf24;--pd:#a78bfa;--po:#22d3ee;
-    --ca:#34d399;--cb:#60a5fa;--cc:#c084fc;--warn:#fbbf24;--warn-bg:rgba(251,191,36,.15)
-  }
+  color:inherit;max-width:44rem;margin:0 auto;padding:2px 2px 6px;-webkit-text-size-adjust:100%
 }
 .night .od,.nightMode .od,.dark .od,.is-dark .od,[data-theme="dark"] .od{
-  --fg:#e2e8f0;--fg2:#94a3b8;--fg3:#94a3b8;--bd:rgba(148,163,184,.22);
-  --bg2:rgba(148,163,184,.1);--bg3:rgba(148,163,184,.18);--ac:#60a5fa;--ac-bg:rgba(96,165,250,.16);
-  --pn:#60a5fa;--pv:#34d399;--pa:#fbbf24;--pd:#a78bfa;--po:#22d3ee;
+  color:#e2e8f0;--bd:rgba(148,163,184,.26);--bg2:rgba(148,163,184,.11);--bg3:rgba(148,163,184,.19);
+  --ac:#60a5fa;--ac-bg:rgba(96,165,250,.16);--pn:#60a5fa;--pv:#34d399;--pa:#fbbf24;--pd:#a78bfa;--po:#22d3ee;
   --ca:#34d399;--cb:#60a5fa;--cc:#c084fc;--warn:#fbbf24;--warn-bg:rgba(251,191,36,.15)
 }
 .od,.od *,.od *::before,.od *::after{box-sizing:border-box}
 .od a{color:var(--ac);text-decoration:none}
 .od a:hover{text-decoration:underline}
-.od-tc{position:absolute;opacity:0;pointer-events:none;width:0;height:0}
+.od-tc,.od-ec{position:absolute;opacity:0;pointer-events:none;width:0;height:0}
 .od .zt{display:none}
 .od-tc:checked~.od-w .zs{display:none}
 .od-tc:checked~.od-w .zt{display:inline}
@@ -158,28 +151,37 @@ CSS = """/* open-learner-dict stylesheet for Eudic / GoldenDict-ng */
 .od-hd{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
 .od-hw-box{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 8px;min-width:0}
 .od-hw{font-size:25px;font-weight:700;line-height:1.2;letter-spacing:-.02em;margin:0;word-break:break-word}
-.od-syl{font-size:13px;color:var(--fg3);font-weight:400;letter-spacing:.01em}
-.od-tbtn{flex:none;cursor:pointer;user-select:none;font-size:11.5px;line-height:1;padding:5px 8px;border-radius:999px;border:1px solid var(--bd);color:var(--fg2);background:var(--bg2);margin-top:3px}
+.od-syl{font-size:13px;opacity:.62;font-weight:400;letter-spacing:.01em}
+.od-tbtns{flex:none;display:inline-flex;gap:5px;align-items:center;margin-top:3px}
+.od-tbtn,.od-ebtn{flex:none;cursor:pointer;user-select:none;font-size:11.5px;line-height:1;padding:5px 8px;border-radius:999px;border:1px solid var(--bd);color:inherit;opacity:.82;background:var(--bg2)}
 .od-tbtn::after{content:"繁"}
-.od-tc:checked~.od-w .od-tbtn{color:var(--ac);border-color:var(--ac);background:var(--ac-bg)}
+.od-ebtn::after{content:"EN"}
+.od-tc:checked~.od-w .od-tbtn,.od-ec:checked~.od-w .od-ebtn{opacity:1;color:var(--ac);border-color:var(--ac);background:var(--ac-bg)}
 .od-tc:checked~.od-w .od-tbtn::after{content:"简"}
+.od-ec:checked~.od-w .od-ebtn::after{content:"双"}
+.od-ec:checked~.od-w [data-layer="core"] .od-zht,.od-ec:checked~.od-w [data-layer="phrase"] .od-zht,
+.od-ec:checked~.od-w [data-layer="core"] .od-exz,.od-ec:checked~.od-w [data-layer="phrase"] .od-exz,
+.od-ec:checked~.od-w [data-layer="core"] .od-pzh,.od-ec:checked~.od-w [data-layer="phrase"] .od-pzh,
+.od-ec:checked~.od-w [data-layer="core"] .od-fz,.od-ec:checked~.od-w [data-layer="phrase"] .od-fz,
+.od-ec:checked~.od-w [data-layer="core"] .od-usage-note{display:none}
+.od-ec:checked~.od-w [data-layer="core"] .od-en,.od-ec:checked~.od-w [data-layer="phrase"] .od-en{font-size:15px;font-weight:600;opacity:1;margin-top:0}
 .od-meta{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:7px 0 0}
 .od-dots{display:inline-flex;gap:2.5px;align-items:center;margin-right:3px;vertical-align:middle}
 .od-d{width:5.5px;height:5.5px;border-radius:50%;background:var(--bd)}
 .od-d.on{background:var(--ac)}
-.od-b{display:inline-block;font-size:11px;line-height:1.25;padding:2px 6px;border-radius:4px;font-weight:600;background:var(--bg2);color:var(--fg2);border:1px solid var(--bd)}
-.od-b.c-a{color:var(--ca);border-color:transparent;background:rgba(5,150,105,.12)}
-.od-b.c-b{color:var(--cb);border-color:transparent;background:rgba(37,99,235,.12)}
-.od-b.c-c{color:var(--cc);border-color:transparent;background:rgba(124,58,237,.12)}
-.od-b.l-tag{color:var(--ac);border-color:transparent;background:var(--ac-bg)}
-.od-b.warn{color:var(--warn);border-color:transparent;background:var(--warn-bg)}
-.od-ipa{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:8px 0 0;font-size:13.5px;color:var(--fg2)}
+.od-b{display:inline-block;font-size:11px;line-height:1.25;padding:2px 6px;border-radius:4px;font-weight:600;background:var(--bg2);color:inherit;opacity:.82;border:1px solid var(--bd)}
+.od-b.c-a{opacity:1;color:var(--ca);border-color:transparent;background:rgba(5,150,105,.12)}
+.od-b.c-b{opacity:1;color:var(--cb);border-color:transparent;background:rgba(37,99,235,.12)}
+.od-b.c-c{opacity:1;color:var(--cc);border-color:transparent;background:rgba(124,58,237,.12)}
+.od-b.l-tag{opacity:1;color:var(--ac);border-color:transparent;background:var(--ac-bg)}
+.od-b.warn{opacity:1;color:var(--warn);border-color:transparent;background:var(--warn-bg)}
+.od-ipa{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:8px 0 0;font-size:13.5px}
 .od-ip{display:inline-flex;align-items:center;gap:5px}
-.od-ac{font-size:10.5px;font-weight:700;letter-spacing:.03em;padding:1px 5px;border-radius:3px;background:var(--bg2);color:var(--fg3);border:1px solid var(--bd)}
-.od-ph{font-family:"Lucida Sans Unicode","Segoe UI","Arial Unicode MS",sans-serif;color:var(--fg)}
-.od-bar{margin:8px 0 0;padding:6px 10px;border-radius:6px;background:var(--bg2);border:1px solid var(--bd);font-size:12.5px;color:var(--fg2);line-height:1.55}
-.od-bar b{color:var(--fg);font-weight:600}
-.od-bar .sep{color:var(--fg3);margin:0 5px}
+.od-ac{font-size:10.5px;font-weight:700;letter-spacing:.03em;padding:1px 5px;border-radius:3px;background:var(--bg2);opacity:.72;border:1px solid var(--bd)}
+.od-ph{font-family:"Lucida Sans Unicode","Segoe UI","Arial Unicode MS",sans-serif}
+.od-bar{margin:8px 0 0;padding:6px 10px;border-radius:6px;background:var(--bg2);border:1px solid var(--bd);font-size:12.5px;line-height:1.55}
+.od-bar b{font-weight:600}
+.od-bar .sep{opacity:.55;margin:0 5px}
 .od-pg{margin-top:13px}
 .od-phdr{display:flex;flex-wrap:wrap;align-items:center;gap:5px 7px;margin:0 0 8px}
 .od-pos{display:inline-block;font-size:12px;font-weight:700;line-height:1.2;padding:2px 7px;border-radius:4px;color:#fff;letter-spacing:.01em}
@@ -188,61 +190,61 @@ CSS = """/* open-learner-dict stylesheet for Eudic / GoldenDict-ng */
 .od-pos.p-a{background:var(--pa)}
 .od-pos.p-d{background:var(--pd)}
 .od-pos.p-o{background:var(--po)}
-.od-pzh{font-size:12px;color:var(--fg3);font-weight:500}
+.od-pzh{font-size:12px;opacity:.68;font-weight:500}
 .od-pline{flex:1;min-width:16px;height:1px;background:var(--bd)}
-.od-pipa{font-size:12.5px;color:var(--fg2);display:inline-flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.od-pipa{font-size:12.5px;display:inline-flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
 .od-sl{list-style:none;margin:0;padding:0}
 .od-s{display:flex;gap:8px;align-items:flex-start}
 .od-s+.od-s{margin-top:10px}
-.od-sn{flex:none;width:18px;height:18px;margin-top:2px;border-radius:5px;background:var(--bg2);color:var(--fg2);font-size:11.5px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.od-sn{flex:none;width:18px;height:18px;margin-top:2px;border-radius:5px;background:var(--bg2);opacity:.75;font-size:11.5px;font-weight:700;display:flex;align-items:center;justify-content:center}
 .od-gram{display:inline-block;margin-inline-end:.4em;padding:0 .4em;border-radius:6px;
   background:var(--ac-bg);color:var(--ac);font-size:.76em;font-weight:600;white-space:nowrap;vertical-align:.08em}
 .od-sb{flex:1;min-width:0}
-.od-zh{font-size:15.5px;font-weight:600;color:var(--fg);line-height:1.45}
-.od-reg{display:inline-block;font-size:11px;font-weight:500;padding:0 5px;margin-right:5px;border-radius:3px;background:var(--bg3);color:var(--fg2);vertical-align:1px}
-.od-reg.rg-w{background:var(--warn-bg);color:var(--warn)}
-.od-en{font-size:13.5px;color:var(--fg2);margin-top:1px;line-height:1.45}
-.od-sipa{font-size:12.5px;color:var(--fg2);margin-top:3px;display:flex;flex-wrap:wrap;gap:10px}
+.od-zh{font-size:15.5px;font-weight:600;line-height:1.45}
+.od-reg{display:inline-block;font-size:11px;font-weight:500;padding:0 5px;margin-right:5px;border-radius:3px;background:var(--bg3);opacity:.82;vertical-align:1px}
+.od-reg.rg-w{opacity:1;background:var(--warn-bg);color:var(--warn)}
+.od-en{font-size:13.5px;opacity:.76;margin-top:1px;line-height:1.45}
+.od-sipa{font-size:12.5px;margin-top:3px;display:flex;flex-wrap:wrap;gap:10px}
 .od-pats{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
 .od-pat{font-size:12px;padding:1.5px 7px;border-radius:4px;background:var(--ac-bg);color:var(--ac);font-weight:500}
 .od-exs{margin-top:6px;display:flex;flex-direction:column;gap:5px}
 .od-ex{margin:0;padding:5px 10px 5px 10px;border-left:2.5px solid var(--ac);background:var(--bg2);border-radius:0 6px 6px 0}
-.od-exe{font-size:13.5px;color:var(--fg);line-height:1.48}
-.od-exz{font-size:13px;color:var(--fg2);line-height:1.48;margin-top:1px}
+.od-exe{font-size:13.5px;line-height:1.48}
+.od-exz{font-size:13px;opacity:.76;line-height:1.48;margin-top:1px}
 .od-rel{display:flex;flex-wrap:wrap;align-items:center;gap:4px 5px;margin-top:5px;font-size:12px}
-.od-rk{font-size:11px;font-weight:600;padding:1px 5px;border-radius:3px;background:var(--bg3);color:var(--fg2)}
-.od-chip{display:inline-block;font-size:12px;padding:1px 7px;border-radius:999px;background:var(--bg2);border:1px solid var(--bd);color:var(--fg);line-height:1.45}
+.od-rk{font-size:11px;font-weight:600;padding:1px 5px;border-radius:3px;background:var(--bg3);opacity:.78}
+.od-chip{display:inline-block;font-size:12px;padding:1px 7px;border-radius:999px;background:var(--bg2);border:1px solid var(--bd);color:inherit;line-height:1.45}
 a.od-chip{color:var(--ac);border-color:transparent;background:var(--ac-bg)}
 a.od-chip:hover{text-decoration:none;filter:brightness(.95)}
 .od-ext{margin-top:12px;padding-top:10px;border-top:1px dashed var(--bd)}
-.od-et{font-size:12px;font-weight:700;color:var(--fg3);margin:0 0 6px;letter-spacing:.02em}
+.od-et{font-size:12px;font-weight:700;opacity:.68;margin:0 0 6px;letter-spacing:.02em}
 .od-chips{display:flex;flex-wrap:wrap;gap:5px}
 .od-fold{margin-top:10px;border:1px solid var(--bd);border-radius:7px;background:var(--bg2);overflow:hidden}
-.od-fold summary{cursor:pointer;list-style:none;padding:7px 10px;font-size:12.5px;font-weight:600;color:var(--fg2);display:flex;align-items:center;justify-content:space-between;user-select:none}
+.od-fold summary{cursor:pointer;list-style:none;padding:7px 10px;font-size:12.5px;font-weight:600;opacity:.82;display:flex;align-items:center;justify-content:space-between;user-select:none}
 .od-fold summary::-webkit-details-marker{display:none}
-.od-fold summary::after{content:"▸";font-size:11px;color:var(--fg3)}
+.od-fold summary::after{content:"▸";font-size:11px;opacity:.68}
 .od-fold[open] summary::after{content:"▾"}
 .od-fold[open] summary{border-bottom:1px solid var(--bd)}
 .od-flist{list-style:none;margin:0;padding:4px 10px 8px}
 .od-flist li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;padding:4px 0;font-size:13px}
 .od-flist li+li{border-top:1px solid var(--bd)}
 .od-fw{font-weight:600;color:var(--ac)}
-.od-fz{color:var(--fg2);font-size:12.5px}
+.od-fz{opacity:.76;font-size:12.5px}
 .od-infl{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
 .od-infl li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:7px 10px;border-radius:7px;background:var(--bg2);border:1px solid var(--bd)}
 .od-iw{font-size:16px;font-weight:700}
-.od-it{font-size:12px;color:var(--fg2)}
+.od-it{font-size:12px;opacity:.76}
 .od-nm{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
 .od-nm li{display:flex;flex-wrap:wrap;align-items:baseline;gap:5px 7px;line-height:1.5}
-.od-note{font-size:13px;color:var(--fg2)}
+.od-note{font-size:13px;opacity:.76}
 .od-usage-note{margin:10px 0 0;padding:7px 10px;border-radius:7px;border-inline-start:3px solid var(--ac);
-  background:var(--ac-bg);color:var(--fg);font-size:13px;overflow-wrap:anywhere}
+  background:var(--ac-bg);color:inherit;font-size:13px;overflow-wrap:anywhere}
 .od-usage-note.tip{border-inline-start-color:var(--warn);background:var(--warn-bg)}
 .od-usage-title{display:block;margin-bottom:2px;font-weight:700;color:var(--ac)}
 .od-usage-note.tip .od-usage-title{color:var(--warn)}
 """
 
-FALLBACK_STYLE = '<style>.od-tc,.od .zt{display:none}</style>'
+FALLBACK_STYLE = '<style>.od-tc,.od-ec,.od .zt{display:none}</style>'
 
 
 def records(directory, name):
@@ -287,14 +289,20 @@ def link_word(word, valid_keys, cls=''):
     return escape(word)
 
 
-def ipa_chips(row):
+def ipa_chips(row, clips=None):
     items = []
     for label, field in (('US', 'ipa_us'), ('UK', 'ipa_uk')):
         val = row.get(field)
-        if val:
+        resource = (clips or {}).get(label.lower())
+        if val or resource:
+            speaker = ''
+            if resource:
+                url = quote(resource, safe='/')
+                speaker = f' <a class="od-spk" href="sound://{url}" aria-label="Play {label} pronunciation">▶</a>'
+            ph_html = f'<span class="od-ph">/{escape(val)}/</span>' if val else ''
             items.append(
                 f'<span class="od-ip"><span class="od-ac">{label}</span>'
-                f'<span class="od-ph">/{escape(val)}/</span></span>'
+                f'{ph_html}{speaker}</span>'
             )
     return ''.join(items)
 
@@ -355,16 +363,16 @@ def group_senses_by_pos(senses):
     return groups
 
 
-def sense_html(sense, number, valid_keys, show_sense_ipa):
+def sense_html(sense, number, valid_keys, show_sense_ipa, audio=None):
     parts = [f'<li class="od-s"><span class="od-sn">{number}</span><div class="od-sb">']
     regs = register_badges(sense.get('register'))
     tag = sense.get('grammar_tag')
     gram = f'<span class="od-gram">[{escape(tag)}]</span>' if tag else ''
-    parts.append(f'<div class="od-zh">{gram}{regs}{bilingual(sense)}</div>')
+    parts.append(f'<div class="od-zh">{gram}{regs}<span class="od-zht">{bilingual(sense)}</span></div>')
     if sense.get('en_short'):
         parts.append(f'<div class="od-en" lang="en">{escape(sense["en_short"])}</div>')
     if show_sense_ipa:
-        s_ipa = ipa_chips(sense)
+        s_ipa = ipa_chips(sense, (audio or {}).get(sense['sense_id']))
         if s_ipa:
             parts.append(f'<div class="od-sipa">{s_ipa}</div>')
     if sense.get('patterns'):
@@ -390,7 +398,7 @@ def sense_html(sense, number, valid_keys, show_sense_ipa):
     return ''.join(parts)
 
 
-def render_senses(senses, valid_keys):
+def render_senses(senses, valid_keys, audio=None):
     groups = group_senses_by_pos(senses)
     blocks = []
     for pos, group in groups:
@@ -405,7 +413,8 @@ def render_senses(senses, valid_keys):
         )
         group_ipa_html = ''
         if uniform_group_ipa:
-            group_ipa_html = f'<span class="od-pipa">{ipa_chips(group[0])}</span>'
+            sample = group[0]
+            group_ipa_html = f'<span class="od-pipa">{ipa_chips(sample, (audio or {}).get(sample["sense_id"]))}</span>'
 
         pzh_html = f'<span class="od-pzh">{bi(p_zh, p_zht)}</span>' if p_zh else ''
         pos_hdr = (
@@ -417,7 +426,7 @@ def render_senses(senses, valid_keys):
             f'</div>'
         )
         items = ''.join(
-            sense_html(s, idx, valid_keys, show_sense_ipa=(not uniform_group_ipa))
+            sense_html(s, idx, valid_keys, show_sense_ipa=(not uniform_group_ipa), audio=audio)
             for idx, s in enumerate(group, 1)
         )
         blocks.append(f'<div class="od-pg">{pos_hdr}<ol class="od-sl">{items}</ol></div>')
@@ -494,7 +503,7 @@ def render_extensions(row, valid_keys, related_collocs, related_phrases):
     return ''.join(parts)
 
 
-def entry_html(row, word_field, label_s, label_t, valid_keys, related_collocs, related_phrases, toggle_id=None):
+def entry_html(row, word_field, label_s, label_t, valid_keys, related_collocs, related_phrases, toggle_id=None, audio=None):
     word = row.get('display', row[word_field])
     layer = row['layer']
     syllables = row.get('syllables')
@@ -536,6 +545,7 @@ def entry_html(row, word_field, label_s, label_t, valid_keys, related_collocs, r
         if tag in exams:
             es, et = EXAM_LABELS[tag]
             badges.append(f'<span class="od-b">{bi(es, et)}</span>')
+    badges.extend(f'<span class="od-b">{escape(tag.upper())}</span>' for tag in row.get('list_tags', []))
 
     if row.get('confidence') == 'low':
         badges.append(f'<span class="od-b warn">{bi("仅供参考", "僅供參考")}</span>')
@@ -561,7 +571,7 @@ def entry_html(row, word_field, label_s, label_t, valid_keys, related_collocs, r
         for field in ('ipa_us', 'ipa_uk')
         if not senses or any(field not in sense for sense in senses)
     }
-    head_ipa = ipa_chips(defaults)
+    head_ipa = ipa_chips(defaults, (audio or {}).get(row['id']))
     if head_ipa:
         parts.append(f'<div class="od-ipa">{head_ipa}</div>')
 
@@ -571,7 +581,7 @@ def entry_html(row, word_field, label_s, label_t, valid_keys, related_collocs, r
 
     # Body by layer type
     if 'senses' in row:
-        parts.append(render_senses(row['senses'], valid_keys))
+        parts.append(render_senses(row['senses'], valid_keys, audio))
     elif 'names' in row:
         items = []
         for name in row['names']:
@@ -645,7 +655,7 @@ def format_infl_types(types):
     return ' · '.join(out)
 
 
-def dictionary(directory, css_name='open-learner-dict.css'):
+def dictionary(directory, css_name='open-learner-dict.css', audio=None):
     # First pass: collect all valid lookup keys so entry:// links never dead-link.
     valid_keys = set()
     layer_rows = []
@@ -686,7 +696,7 @@ def dictionary(directory, css_name='open-learner-dict.css'):
         for row in rows:
             page = entry_html(
                 row, word_field, label_s, label_t,
-                valid_keys, related_collocs, related_phrases,
+                valid_keys, related_collocs, related_phrases, audio=audio,
             )
             key = row[word_field].lower()
             pages[key].append(page)
@@ -727,7 +737,12 @@ def dictionary(directory, css_name='open-learner-dict.css'):
     entries = {}
     for key, parts in pages.items():
         uid = 'od-' + hashlib.md5(key.encode('utf-8')).hexdigest()[:8]
-        toggle_btn = f'<label class="od-tbtn" for="{uid}" title="切换简繁 / 切換簡繁"></label>'
+        toggle_btn = (
+            f'<span class="od-tbtns">'
+            f'<label class="od-ebtn" for="{uid}-en" title="纯英英模式 / English-only"></label>'
+            f'<label class="od-tbtn" for="{uid}" title="切换简繁 / 切換簡繁"></label>'
+            f'</span>'
+        )
         first = parts[0]
         # Inject the toggle button into the first section's header if present; otherwise place a floating bar.
         if '</div></div>' in first:
@@ -738,6 +753,7 @@ def dictionary(directory, css_name='open-learner-dict.css'):
         entries[key] = (
             f'{link_tag}<article class="od">'
             f'<input type="checkbox" class="od-tc" id="{uid}">'
+            f'<input type="checkbox" class="od-ec" id="{uid}-en">'
             f'<div class="od-w">{body}</div>'
             f'</article>'
         )
@@ -750,8 +766,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--release-dir', type=Path, default=ROOT / 'release/1.0.0')
     parser.add_argument('--output', type=Path, help='Destination .mdx file')
+    parser.add_argument('--audio-manifest', type=Path, help='Audio manifest next to the matching MDD')
     args = parser.parse_args()
-    output = args.output or args.release_dir / 'exports/open-learner-dict.mdx'
+    default_dir = args.audio_manifest.parent if args.audio_manifest else args.release_dir / 'exports'
+    output = args.output or default_dir / 'open-learner-dict.mdx'
     if output.suffix.lower() != '.mdx':
         parser.error('--output 需要 .mdx 扩展名')
     try:
@@ -763,17 +781,37 @@ def main():
     description = (
         f'{escape(title)} · Open-Source English–Chinese Learner Dictionary<br>'
         f'<a href="{SOURCE}">greypapl / open-learner-dict contributors</a><br>'
-        f'<a href="{LICENSE}">CC BY-SA 4.0</a> · Built for Eudic &amp; GoldenDict'
+        f'<a href="{LICENSE}">CC BY-SA 4.0</a> · Built for Eudic & GoldenDict'
     )
+    if manifest.get('stats', {}).get('list_tags'):
+        description += (
+            '<br><a href="https://www.newgeneralservicelist.com/word-lists">NGSL and NAWL 1.2</a>'
+            ' by Charles Browne, Brent Culligan and Joseph Phillips (CC BY-SA 4.0).'
+        )
+    audio = None
+    if args.audio_manifest:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from audio_manifest import MDD_NAME, load_audio
+
+        try:
+            audio = load_audio(args.audio_manifest, manifest['version'], mdd=True)
+        except (OSError, ValueError, KeyError) as error:
+            parser.error(str(error))
+        source_mdd = args.audio_manifest.with_name(MDD_NAME)
     css_path = output.with_suffix('.css')
-    entries = dictionary(args.release_dir, css_name=css_path.name)
+    entries = dictionary(args.release_dir, css_name=css_path.name, audio=audio)
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=output.parent) as temporary:
         staged = Path(temporary) / output.name
         with staged.open('wb') as stream:
-            MDictWriter(entries, escape(title), description).write(stream)
+            MDictWriter(entries, title, description).write(stream)
+        if audio and source_mdd.resolve() != output.with_suffix('.mdd').resolve():
+            staged_mdd = staged.with_suffix('.mdd')
+            shutil.copyfile(source_mdd, staged_mdd)
+            staged_mdd.replace(output.with_suffix('.mdd'))
         staged.replace(output)
-    css_path.write_text(CSS, encoding='utf-8')
+    speaker_css = '.od .od-spk{display:inline-block;padding:2px 5px;color:inherit;text-decoration:none}'
+    css_path.write_text(CSS + ('\n' + speaker_css + '\n' if audio else ''), encoding='utf-8')
     size_mb = output.stat().st_size / (1024 * 1024)
     print(f'{output} · {len(entries):,} 个查词键 · {size_mb:.2f} MB (+ {css_path.name})')
 
