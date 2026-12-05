@@ -7,11 +7,11 @@
 [![Data License: CC BY-SA 4.0](https://img.shields.io/badge/Data-CC%20BY--SA%204.0-lightgrey.svg)](LICENSE-DATA)
 [![Code License: MIT](https://img.shields.io/badge/Code-MIT-green.svg)](LICENSE)
 
-**新一代开源结构化英汉双解词典（简繁双轨 · 纯英英一键切换 · 欧路/GoldenDict MDX + Qwen3-TTS 离线双音 MDD · 16 份 Anki 牌组 · SQLite/JSONL/CSV）** —— 零版权负担、全量从头撰写、多模型交叉审校，普通学习者与开发者双端开箱即用。
+**开源结构化英汉双解词典** —— 数据采用 CC BY-SA 4.0，代码采用 MIT。释义与例句从零编写并经交叉审校，提供欧路/GoldenDict MDX（可选离线美英发音 MDD）、16 套 Anki 牌组，以及 SQLite / JSONL / CSV 数据包。
 
-**The modern, open-source, structured English–Chinese learner dictionary** built from scratch — clean licensing, Simplified & Traditional Chinese, pure-CSS English-only toggle, Eudic/GoldenDict MDX with light/dark mode and optional offline US/UK Qwen3-TTS 1.7B audio, 16 Anki decks (text + audio), NGSL/NAWL academic lists, bilingual examples, grammar tags, usage notes, collocations, and an internal thesaurus graph out of the box.
+**An open-source, structured English–Chinese learner dictionary** built from scratch under CC BY-SA 4.0 (data) and MIT (code). Ships as MDX/MDD for Eudic & GoldenDict (with Simplified/Traditional and English-only toggles), 16 Anki decks (text & audio), and SQLite/JSONL/CSV datasets.
 
-> 当前正式版 **v1.1.0**：包含主词典 **86,851 词**（105,827 义项）、简释 **50,969 条**、专名 **12,928 条**、短语 **13,153 条**、强搭配 **5,016 条**、变形反查 **43,920 条**、**221,677 个统一查词键**，内置 **41,531 句双语例句**（前 2,000 高频词双例句 + A1–B2 全部 5,643 条核心短语全例句）、**15,235 条语法细标**（`[C]/[U]/[vt.]/[vi.]`）、**1,021 条易错提醒与近义词辨析**、**1,492 条句型**、**56,375 条同反义关系**、**NGSL 1.2（2,805 词）+ NAWL 1.2（952 词）学术词表**，以及基于 **Qwen3-TTS 1.7B（Apache-2.0）合成的 53,639 条离线英美双音发音**（覆盖 21,084 核心词 + 全部 5,643 条 A1–B2 核心短语）。质量与验收报告见 [reports/quality-1.0.0.md](reports/quality-1.0.0.md)。
+> 当前版本 **v1.1.0**：86,851 主词条（105,827 义项）、13,153 短语、5,016 搭配、12,928 专名、50,969 简释，共 221,677 个统一查词键；附带 41,531 句双语例句、15,235 条语法标注、NGSL/NAWL 学术词表，以及 53,639 条 Qwen3-TTS 1.7B 离线英美双音。质量抽检记录见 [reports/quality-1.0.0.md](reports/quality-1.0.0.md)。
 
 ---
 
@@ -24,11 +24,11 @@
 | **释义结构** | 单行纯文本拼接，难以程序解析 | **全结构化多义项**（`pos` + 中英双解 + 语域/领域标签） |
 | **义项排序** | 历史堆叠，冷僻义常排前面 | **按现代常用度排序**，第 1 义项即最常用 |
 | **版权与商用** | 多源聚合，释义来源复杂 | **零照抄商业词典**，释义全量原生撰写，**CC BY-SA 4.0 可商用** |
-| **例句与学习辅助** | 无 | **41,525 句双语例句 + 15,235 条语法细标 + 1,021 条易错提醒/近义词辨析 + 1,478 条句型 + 5.6 万条闭环同反义词** |
+| **例句与学习辅助** | 无 | **41,531 句双语例句 + 15,235 条语法细标 + 1,021 条易错提醒/近义词辨析 + 1,492 条句型 + 5.6 万条闭环同反义词** |
 | **短语、搭配、专名** | 混杂或缺失 | **独立分表**：13,153 短语（A1–B2 全部 5,643 条配例句）+ 5,016 强搭配 + 12,928 两轮精校专名 |
 | **简繁双轨** | 无，或 OpenCC 裸转（常见误伤） | **真·简繁本土化双轨**：词义、专名、易错提醒与 4.1 万句例句逐条校对，MDX 支持右上角一键切换 |
-| **质量透明度** | 无公开评估指标 | **写 → 审 → 仲裁流水线 + 2,100 条独立抽检 + 221,677 键逐一校验 + 664 条回归测试** |
-| **开箱接入** | 需自行清洗建索引 | **欧路/GoldenDict MDX + 14 份 Anki 牌组 + SQLite（统一 `lookup`）+ JSONL + CSV + 12 份词表** |
+| **质量透明度** | 无公开评估指标 | **写 → 审 → 仲裁流水线 + 2,100 条独立抽检 + 221,677 键逐一校验 + 671 条回归测试** |
+| **开箱接入** | 需自行清洗建索引 | **欧路/GoldenDict MDX + 16 份 Anki 牌组 + SQLite（统一 `lookup`）+ JSONL + CSV + 14 份词表** |
 
 ---
 

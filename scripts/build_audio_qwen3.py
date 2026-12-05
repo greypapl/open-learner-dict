@@ -22,7 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from audio_manifest import ACCENTS, MANIFEST_NAME, MDD_NAME, mdd_key, media_name
 
 
-MODEL_ROOT_DEFAULT = Path('/home/lzf/lzf_data/model/tts')
+MODEL_ROOT_DEFAULT = Path(os.environ.get('QWEN3_TTS_MODEL_ROOT', './models/tts'))
 BASE_MODEL_NAME = 'Qwen3-TTS-12Hz-1.7B-Base'
 DESIGN_MODEL_NAME = 'Qwen3-TTS-12Hz-1.7B-VoiceDesign'
 LEVELS = ('A1', 'A2', 'B1', 'B2', 'C1', 'C2')
