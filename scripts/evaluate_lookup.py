@@ -121,30 +121,42 @@ def evaluate(db, case, tables, sense_columns):
 
 
 def verify_mdx(db, path):
+    import string
     from mdict_utils.base.readmdict import MDX
 
-    def sqlite_targets():
-        rows = db.execute('SELECT key, layer, id FROM lookup ORDER BY key COLLATE BINARY')
-        for key, group in groupby(rows, key=lambda row: row[0]):
-            yield key, {(layer, entry_id) for _, layer, entry_id in group}
+    strip_re = re.compile(f'[{re.escape(string.punctuation)} ]+')
+    expected = {}
+    rows = db.execute('SELECT key, layer, id FROM lookup ORDER BY key COLLATE BINARY')
+    for key, group in groupby(rows, key=lambda row: row[0]):
+        expected[key] = {(layer, entry_id) for _, layer, entry_id in group}
 
     count = 0
     redirects = {}
-    for expected, record in zip_longest(sqlite_targets(), MDX(str(path)).items()):
-        if expected is None or record is None or expected[0] != record[0].decode('utf-8'):
-            raise ValueError(f'MDX 与 SQLite 查词键不同：{expected and expected[0]!r} != {record and record[0]!r}')
-        key, targets = expected
-        body = record[1].rstrip(b'\x00')
+    seen_keys = set()
+    prev_strip = ''
+    for raw_key, raw_body in MDX(str(path)).items():
+        key = raw_key.decode('utf-8')
+        stripped = strip_re.sub('', key.lower())
+        if stripped < prev_strip:
+            raise ValueError(f'MDX 键序违反 Stripkey 规范：{key!r} ({stripped!r} < {prev_strip!r})')
+        prev_strip = stripped
+        if key not in expected or key in seen_keys:
+            raise ValueError(f'MDX 存在未知或重复查词键：{key!r}')
+        seen_keys.add(key)
+        targets = expected[key]
+        body = raw_body.rstrip(b'\x00')
         if body.startswith(b'@@@LINK='):
             target = body[len(b'@@@LINK='):].decode('utf-8')
             redirects[key] = target
-            actual = {(layer, entry_id) for layer, entry_id in db.execute(
-                'SELECT layer, id FROM lookup WHERE key=?', (target,))}
+            actual = expected.get(target, set())
         else:
             actual = {(layer.decode(), entry_id.decode()) for layer, entry_id in MDX_TARGET.findall(body)}
         if targets != actual:
             raise ValueError(f'MDX 与 SQLite 命中目标不同：{key!r} {targets!r} != {actual!r}')
         count += 1
+    missing = expected.keys() - seen_keys
+    if missing:
+        raise ValueError(f'MDX 缺失 {len(missing)} 个查词键，示例：{sorted(missing)[:5]!r}')
     if any(target in redirects for target in redirects.values()):
         raise ValueError('MDX 别名应直接指向词条页面')
     return {'path': str(path), 'keys_verified': count, 'redirects_verified': len(redirects)}

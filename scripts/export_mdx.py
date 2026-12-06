@@ -773,9 +773,52 @@ def main():
     if output.suffix.lower() != '.mdx':
         parser.error('--output 需要 .mdx 扩展名')
     try:
-        from mdict_utils.base.writemdict import MDictWriter
+        from mdict_utils.base.writemdict import MDictWriter as _BaseMDictWriter, _OffsetTableEntry
     except ImportError as error:
         parser.error(f'需要 mdict-utils==1.3.14（{error}）')
+
+    import re as _re
+    import string as _string
+    _strip_re = _re.compile(f'[{_re.escape(_string.punctuation)} ]+')
+
+    class MDictWriter(_BaseMDictWriter):
+        """MDictWriter using standard MDict Stripkey="Yes" sort order."""
+
+        def _build_offset_table(self, d):
+            items = list(d.items())
+            items.sort(key=lambda item: (_strip_re.sub('', item[0].lower()), item[0].lower(), item[0]))
+            self._offset_table = []
+            offset = 0
+            for key, record in items:
+                key_enc = key.encode(self._python_encoding)
+                key_null = (key + '\0').encode(self._python_encoding)
+                key_len = len(key_enc) // self._encoding_length
+                record_null = record if self._is_mdd else (record + '\0').encode(self._python_encoding)
+                self._offset_table.append(_OffsetTableEntry(
+                    key=key_enc,
+                    key_null=key_null,
+                    key_len=key_len,
+                    record_null=record_null,
+                    offset=offset,
+                ))
+                offset += len(record_null)
+            self._total_record_len = offset
+
+        def _write_header(self, f):
+            import io
+            import struct
+            import zlib
+            buf = io.BytesIO()
+            super()._write_header(buf)
+            raw = buf.getvalue()
+            header_bytes = raw[4:-4]
+            header_text = header_bytes.decode('utf_16_le')
+            if 'Stripkey=' not in header_text and 'StripKey=' not in header_text:
+                header_text = header_text.replace('KeyCaseSensitive="No" ', 'Stripkey="Yes" KeyCaseSensitive="No" ', 1)
+                header_bytes = header_text.encode('utf_16_le')
+            f.write(struct.pack(b'>L', len(header_bytes)))
+            f.write(header_bytes)
+            f.write(struct.pack(b'<L', zlib.adler32(header_bytes) & 0xffffffff))
     manifest = json.loads((args.release_dir / 'MANIFEST.json').read_text(encoding='utf-8'))
     title = f'open-learner-dict {manifest["version"]}'
     description = (
