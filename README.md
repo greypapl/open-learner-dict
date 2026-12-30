@@ -2,7 +2,8 @@
 
 [![Release](https://img.shields.io/github/v/release/greypapl/open-learner-dict?label=release)](https://github.com/greypapl/open-learner-dict/releases)
 [![Entries](https://img.shields.io/badge/lookup%20keys-221k%2B-blue)](#数据规模)
-[![MDX](https://img.shields.io/badge/MDX%20(Eudic%2FGoldenDict)-30.9%20MB%20%2B%20327%20MB%20MDD-blueviolet)](https://github.com/greypapl/open-learner-dict/releases)
+[![MDX](https://img.shields.io/badge/MDX%20(Eudic%2FGoldenDict)-32.3%20MB%20%2B%20327%20MB%20MDD-blueviolet)](https://github.com/greypapl/open-learner-dict/releases)
+[![StarDict](https://img.shields.io/badge/StarDict%20(KOReader)-22.7%20MB%20(hans%2Fhant)-10b981)](https://github.com/greypapl/open-learner-dict/releases)
 [![Anki](https://img.shields.io/badge/Anki-16%20decks%20(text%20%2B%20audio)-0ea5e9)](https://github.com/greypapl/open-learner-dict/releases)
 [![Data License: CC BY-SA 4.0](https://img.shields.io/badge/Data-CC%20BY--SA%204.0-lightgrey.svg)](LICENSE-DATA)
 [![Code License: MIT](https://img.shields.io/badge/Code-MIT-green.svg)](LICENSE)
@@ -11,7 +12,7 @@
 
 **An open-source, structured English–Chinese learner dictionary** built from scratch under CC BY-SA 4.0 (data) and MIT (code). Ships as MDX/MDD for Eudic & GoldenDict (with Simplified/Traditional and English-only toggles), 16 Anki decks (text & audio), and SQLite/JSONL/CSV datasets.
 
-> 当前版本 **v1.1.0**：86,851 主词条（105,827 义项）、13,153 短语、5,016 搭配、12,928 专名、50,969 简释，共 221,677 个统一查词键；附带 41,531 句双语例句、15,235 条语法标注、NGSL/NAWL 学术词表，以及 53,639 条 Qwen3-TTS 1.7B 离线英美双音。质量抽检记录见 [reports/quality-1.0.0.md](reports/quality-1.0.0.md)。
+> 当前版本 **v1.2.0**：86,851 主词条（105,827 义项）、13,153 短语、5,016 搭配、12,928 专名、50,969 简释，共 221,677 个统一查词键；新增 **977 组（2,319 词头）同义词/形近词辨析**、**KOReader StarDict 简繁双版**，以及可选 **46,456 条例句与搭配离线发音扩展包（`.1.mdd`）**；附带 41,531 句双语例句、15,235 条语法标注、NGSL/NAWL 学术词表，以及 53,639 条 Qwen3-TTS 1.7B 离线英美双音。质量抽检记录见 [reports/quality-1.0.0.md](reports/quality-1.0.0.md)。
 
 ---
 
@@ -108,14 +109,15 @@
 
 前往 **[GitHub Releases](https://github.com/greypapl/open-learner-dict/releases)** 按需下载（均附 `SHA256SUMS.txt` 校验）：
 
-- **`open-learner-dict-1.1.0-mdx.zip`（30.8 MB）**—— **欧路词典（iOS/Android/Mac/Win）、GoldenDict-ng、DictTango、深蓝词典**纯文字轻量版（含 `.mdx` + 同名 `.css`，支持深色模式与右上角一键 **EN 纯英英 / 繁简切换**）
-- **`open-learner-dict-1.1.0-mdx-audio.zip`（359.2 MB）**—— **离线发音完整版**（含带发音按钮 `.mdx` + `.css` + 327 MB `.mdd`，内置 Qwen3-TTS 1.7B 合成的 **53,639 条美英双音**：21,084 核心词 + 全部 5,643 条 A1–B2 核心短语）
-- **`open-learner-dict-1.1.0-anki.zip`（21.6 MB）**—— **16 份独立 Anki 纯文字牌组**（中考/高考/四级/六级/考研 + CEFR A1–C1 + **NGSL / NAWL 学术词表** + 高频 3k/10k 简繁 + A1–B2 核心短语 5,643 张）
-- **`open-learner-dict-1.1.0-anki-audio.zip`（948.5 MB）**—— **16 份全带 Qwen3-TTS 离线英美双音 MP3 的 Anki 牌组**（含 A1–B2 短语牌组）
-- **`open-learner-dict-1.1.0-sqlite.zip`（29.3 MB）**—— 应用/后端直连，内置统一 `lookup` 路由（221,677 查词键）
-- **`open-learner-dict-1.1.0-jsonl.zip`（16.0 MB）**—— 完整结构化数据，配合 [schema/](schema/) 做二次处理
-- **`open-learner-dict-1.1.0-csv.zip`（13.2 MB）**—— UTF-8 BOM CSV，Excel / Pandas 直开
-- **`open-learner-dict-1.1.0-wordlists.zip`（0.8 MB）**—— 14 份现成纯词表（CEFR A1–C2、中考/高考/四六级/考研、NGSL、NAWL、安全词表）
+- **`open-learner-dict-1.2.0-mdx.zip`（32.3 MB）**—— **欧路词典（iOS/Android/Mac/Win）、GoldenDict-ng、DictTango、深蓝词典**纯文字轻量版（含 `.mdx` + 同名 `.css`，内置 977 组同义词/形近词辨析，支持深色模式与右上角一键 **EN 纯英英 / 繁简切换**）
+- **`open-learner-dict-1.2.0-mdx-audio.zip`（360.9 MB）**—— **离线发音完整版**（含带发音按钮 `.mdx` + `.css` + 327 MB `.mdd`，内置 Qwen3-TTS 1.7B 合成的 **53,639 条美英双音**：21,084 核心词 + 全部 5,643 条 A1–B2 核心短语）
+- **`open-learner-dict-1.2.0-mdx-examples-audio.zip`（1.53 GB，可选扩展包）**—— **全量例句 & 搭配离线发音**（`open-learner-dict.1.mdd`，含 41,440 条例句 + 5,016 条搭配美式朗读；解压后与 `mdx-audio` 同目录即可自动生效）
+- **`open-learner-dict-1.2.0-stardict.zip`（22.7 MB）**—— **KOReader / 墨水屏阅读器 StarDict 简繁双版**（含 `.dict.dz` 压缩、`.syn` 变形索引与高对比度排版）
+- **`open-learner-dict-1.2.0-sqlite.zip`（29.7 MB）**—— 应用/后端直连，内置统一 `lookup` 路由（221,677 查词键）
+- **`open-learner-dict-1.2.0-jsonl.zip`（16.3 MB）**—— 完整结构化数据（含 `synonym_notes.jsonl`），配合 [schema/](schema/) 做二次处理
+- **`open-learner-dict-1.2.0-csv.zip`（13.5 MB）**—— UTF-8 BOM CSV，Excel / Pandas 直开
+- **`open-learner-dict-1.2.0-wordlists.zip`（0.8 MB）**—— 14 份现成纯词表（CEFR A1–C2、中考/高考/四六级/考研、NGSL、NAWL、安全词表）
+- **Anki 牌组（16 套纯文字 / 音频版）**—— 见 `v1.1.0` Release（牌组内容未变，可直接下载使用）
 
 > **自定义皮肤 / 深色模式说明**：v1.1.0 样式表改为继承宿主 App 文本色（不再用 `prefers-color-scheme` 强切浅色字），可同时兼容白底、粉色/护眼自定义皮肤与深色模式。如在极少数旧版客户端开启「强制夜间反色」后出现对比度异常，可在该词库设置中关闭夜间反色即可。
 

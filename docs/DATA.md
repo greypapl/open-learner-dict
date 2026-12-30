@@ -60,12 +60,33 @@ SELECT pattern FROM sense_patterns WHERE sense_id = :sense_id ORDER BY idx;
 -- 主词条的易错提醒和近义词辨析（preview.8 起）
 SELECT kind, zh, zh_hant FROM usage_notes WHERE entry_id = :id ORDER BY kind;
 
+-- 同义词辨析组。由任意组员的 entry_id 取回该组所有成员，按编排顺序显示。
+SELECT g.group_id, g.pos, g.core_diff_zh, i.word, i.nuance_zh, i.register,
+       i.collocation, i.example_en, i.example_zh
+FROM synonym_items q JOIN synonym_groups g ON g.group_id = q.group_id
+JOIN synonym_items i ON i.group_id = g.group_id
+WHERE q.entry_id = :id ORDER BY g.group_id, i.idx;
+
 -- 义项的名词可数性与动词及物性（preview.9 起）
 SELECT sense_id, pos, grammar_tag FROM senses WHERE entry_id = :id ORDER BY idx;
 
 -- 某个词的短语和搭配
 SELECT phrase FROM phrases WHERE phrase LIKE 'give %';
 SELECT c.collocation, c.zh FROM collocation_headwords h JOIN collocations c ON c.id = h.collocation_id WHERE h.headword = 'decision';
+```
+
+### 同义词辨析组（v1.2.0）
+
+编写源在 `data/learning/synonym_notes.jsonl`。每行是一个有稳定 `group_id` 的辨析组，包含词性范围、简体核心区别、2–5 个主词头（`words`）及相应条目（`items`）。各条目包含简体用法说明、语体标签、英文搭配和英汉例句。同一个词可在不同语义维度的多个组出现。此数据与词条的 `synonym_note` 短提醒、义项的 `synonyms` 同义词列表并存。
+
+发布包提供同结构的 `jsonl/synonym_notes.jsonl`、每组员一行的 `csv/synonym_notes.csv`、SQLite `synonym_groups` 和 `synonym_items`。MDX 纯英英模式保留组员、词性、搭配与英文例句。MDX 和 StarDict 两种中文版本里的这项新增内容均采用源数据的简体中文。
+
+语体使用统一标签，包括「通用」「偏正式」「正式」「书面」「口语」、英式或美式标签及明确的专业领域标签。核心区别至少 20 字。现有组补入新成员时沿用原 `group_id`。
+
+独立质检命令：
+
+```powershell
+.\.venv\Scripts\python.exe -X utf8 -I scripts/validate_synonym_notes.py --release-dir release/1.2.0
 ```
 
 同一个 key 可能命中多层（`left` 既是 core 词条，也是 leave 的变形），应用应把它们都展示出来。

@@ -11,11 +11,12 @@
 
 | 你想干什么 | 下载哪个包 | 体积 |
 |---|---|---|
-| 手机/电脑**查词（纯文字极速版）** | `open-learner-dict-1.1.0-mdx.zip` | 30.9 MB |
-| 手机/电脑**查词 + 离线英美双音发音** | `open-learner-dict-1.1.0-mdx-audio.zip` | 367.2 MB |
-| **Anki 刷词（纯文字 16 套牌组）** | `open-learner-dict-1.1.0-anki.zip` | 21.6 MB |
-| **Anki 刷词 + 离线英美双音发音（16 套）** | `open-learner-dict-1.1.0-anki-audio.zip` | 948.5 MB |
-| 开发者接入 App / Excel / 脚本 | `sqlite.zip` / `jsonl.zip` / `csv.zip` / `wordlists.zip` | 0.8–29 MB |
+| 手机/电脑**查词（纯文字极速版）** | `open-learner-dict-1.2.0-mdx.zip` | 32.3 MB |
+| 手机/电脑**查词 + 离线英美双音发音** | `open-learner-dict-1.2.0-mdx-audio.zip` | 360.9 MB |
+| 额外加装**例句 & 搭配离线朗读（可选）** | `open-learner-dict-1.2.0-mdx-examples-audio.zip` | 1.53 GB |
+| **KOReader / 墨水屏阅读器查词（StarDict）** | `open-learner-dict-1.2.0-stardict.zip` | 22.7 MB |
+| **Anki 刷词（纯文字 / 音频 16 套牌组）** | 见 `v1.1.0` Release（`anki.zip` / `anki-audio.zip`） | 21.6 / 948.5 MB |
+| 开发者接入 App / Excel / 脚本 | `sqlite.zip` / `jsonl.zip` / `csv.zip` / `wordlists.zip` | 0.8–29.7 MB |
 
 ---
 
@@ -41,6 +42,16 @@
 ### 4. GoldenDict-ng（Windows / macOS / Linux 免费开源，推荐电脑端）
 1. 将 `.zip` 解压到固定目录。
 2. 打开 GoldenDict-ng → 菜单「编辑 → 词典（快捷键 `F3`）」→「词典来源 → 文件」→ 点击「添加」，选中解压后的文件夹 → 勾选「递归」→ 点击「立即重新扫描」→ 确定即可。
+
+### 5. 例句 & 搭配离线发音扩展包（可选）
+1. 先按上面步骤装好 `open-learner-dict-1.2.0-mdx-audio.zip`。
+2. 再解压 `open-learner-dict-1.2.0-mdx-examples-audio.zip`，得到 `open-learner-dict.1.mdd`。
+3. 把 `open-learner-dict.1.mdd` 直接放进与 `open-learner-dict.mdx`、`open-learner-dict.mdd` **同一个文件夹**（不要改名），重启词典 App 即可自动识别并播放 46,456 条例句与搭配朗读。
+
+### 6. KOReader / 墨水屏阅读器（StarDict）
+1. 解压 `open-learner-dict-1.2.0-stardict.zip`，按需选择简体目录（`open-learner-dict-1.2.0-hans/`）或繁体目录（`open-learner-dict-1.2.0-hant/`）。
+2. 将整个子目录拷贝到阅读器的 `koreader/data/dict/` 目录下（保留 `.ifo` / `.idx` / `.dict.dz` / `.syn` 四个文件）。
+3. 在 KOReader 中打开任意英文书 → 顶部菜单「🔍 → 词典设置 → 管理词典」勾选启用即可。
 
 ---
 

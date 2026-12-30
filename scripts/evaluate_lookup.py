@@ -4,7 +4,7 @@ import argparse
 import json
 import re
 import sqlite3
-from collections import Counter
+from collections import Counter, defaultdict
 from contextlib import closing
 from itertools import groupby, zip_longest
 from pathlib import Path
@@ -16,6 +16,7 @@ EXAMPLE_COLUMNS = {'example': 'en', 'example_zh': 'zh', 'example_zh_hant': 'zh_h
 CHECKS = {'zh', 'zh_hant', 'ipa_us', 'ipa_uk', 'pattern', 'grammar_tag', *EXAMPLE_COLUMNS}
 ENTRY_CHECKS = {'usage_tip', 'synonym_note'}
 MDX_TARGET = re.compile(rb'<(?:section|li) data-layer="([a-z]+)" data-id="([^"]+)"')
+MDX_SYNONYM_GROUP = re.compile(rb'<aside class="od-syn-card" data-syn-group="(syn_[0-9]{4})">')
 
 
 def load_cases(paths):
@@ -129,8 +130,17 @@ def verify_mdx(db, path):
     rows = db.execute('SELECT key, layer, id FROM lookup ORDER BY key COLLATE BINARY')
     for key, group in groupby(rows, key=lambda row: row[0]):
         expected[key] = {(layer, entry_id) for _, layer, entry_id in group}
+    synonym_groups = defaultdict(set)
+    if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='synonym_items'").fetchone():
+        for key, group_id in db.execute('''
+            SELECT DISTINCT l.key, s.group_id FROM lookup l
+            JOIN synonym_items s ON s.entry_id = l.id
+            WHERE l.layer = 'core'
+        '''):
+            synonym_groups[key].add(group_id.encode('ascii'))
 
     count = 0
+    synonym_pages = 0
     redirects = {}
     seen_keys = set()
     prev_strip = ''
@@ -151,6 +161,10 @@ def verify_mdx(db, path):
             actual = expected.get(target, set())
         else:
             actual = {(layer.decode(), entry_id.decode()) for layer, entry_id in MDX_TARGET.findall(body)}
+            actual_notes = MDX_SYNONYM_GROUP.findall(body)
+            if Counter(actual_notes) != Counter(synonym_groups.get(key, ())):
+                raise ValueError(f'MDX 与 SQLite 同义词辨析不一致：{key!r}')
+            synonym_pages += bool(actual_notes)
         if targets != actual:
             raise ValueError(f'MDX 与 SQLite 命中目标不同：{key!r} {targets!r} != {actual!r}')
         count += 1
@@ -159,7 +173,8 @@ def verify_mdx(db, path):
         raise ValueError(f'MDX 缺失 {len(missing)} 个查词键，示例：{sorted(missing)[:5]!r}')
     if any(target in redirects for target in redirects.values()):
         raise ValueError('MDX 别名应直接指向词条页面')
-    return {'path': str(path), 'keys_verified': count, 'redirects_verified': len(redirects)}
+    return {'path': str(path), 'keys_verified': count, 'redirects_verified': len(redirects),
+            'synonym_pages_verified': synonym_pages}
 
 
 def run(directory, cases, mdx=None):

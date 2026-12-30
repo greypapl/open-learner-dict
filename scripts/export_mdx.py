@@ -13,6 +13,9 @@ from urllib.parse import quote
 
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from validate_synonym_notes import released_notes
+
 SOURCE = 'https://github.com/greypapl/open-learner-dict'
 LICENSE = 'https://creativecommons.org/licenses/by-sa/4.0/'
 
@@ -164,6 +167,9 @@ CSS = """/* open-learner-dict stylesheet for Eudic / GoldenDict-ng */
 .od-ec:checked~.od-w [data-layer="core"] .od-pzh,.od-ec:checked~.od-w [data-layer="phrase"] .od-pzh,
 .od-ec:checked~.od-w [data-layer="core"] .od-fz,.od-ec:checked~.od-w [data-layer="phrase"] .od-fz,
 .od-ec:checked~.od-w [data-layer="core"] .od-usage-note{display:none}
+.od-ec:checked~.od-w .od-syn-zh{display:none}
+.od .od-syn-en-label{display:none}
+.od-ec:checked~.od-w .od-syn-en-label{display:inline}
 .od-ec:checked~.od-w [data-layer="core"] .od-en,.od-ec:checked~.od-w [data-layer="phrase"] .od-en{font-size:15px;font-weight:600;opacity:1;margin-top:0}
 .od-meta{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:7px 0 0}
 .od-dots{display:inline-flex;gap:2.5px;align-items:center;margin-right:3px;vertical-align:middle}
@@ -241,6 +247,12 @@ a.od-chip:hover{text-decoration:none;filter:brightness(.95)}
   background:var(--ac-bg);color:inherit;font-size:13px;overflow-wrap:anywhere}
 .od-usage-note.tip{border-inline-start-color:var(--warn);background:var(--warn-bg)}
 .od-usage-title{display:block;margin-bottom:2px;font-weight:700;color:var(--ac)}
+.od-syn-card{margin:10px 0 0;padding:8px 10px;border:1px solid var(--ac);border-radius:7px;
+  background:var(--bg2);font-size:13px;overflow-wrap:anywhere}
+.od-syn-card ul{list-style:none;margin:5px 0 0;padding:0}
+.od-syn-card li{padding:5px 6px;margin-top:2px}
+.od-syn-card .od-syn-current{background:var(--ac-bg);border-inline-start:3px solid var(--ac)}
+.od-syn-card .od-syn-example{margin:2px 0 0}
 .od-usage-note.tip .od-usage-title{color:var(--warn)}
 """
 
@@ -287,6 +299,28 @@ def link_word(word, valid_keys, cls=''):
     if cls:
         return f'<span class="{cls}">{escape(word)}</span>'
     return escape(word)
+
+
+def render_synonym_groups(word, groups, valid_keys):
+    parts = []
+    for group in groups:
+        parts.append(f'<aside class="od-syn-card" data-syn-group="{escape(group["group_id"])}">'
+                     f'<div><b class="od-syn-zh">{bi("同义词辨析", "同義詞辨析")}</b>'
+                     f'<b class="od-syn-en-label">Word contrasts</b> · {escape(group["pos"])}</div>'
+                     f'<div class="od-syn-zh" lang="zh-Hans">{escape(group["core_diff_zh"])}</div><ul>')
+        for item in group['items']:
+            other = item['word']
+            current = ' class="od-syn-current"' if other == word else ''
+            heading = (f'<strong aria-current="true">{escape(other)}</strong>' if current
+                       else link_word(other, valid_keys))
+            parts.append(f'<li{current}>{heading}'
+                         f'<div class="od-syn-zh" lang="zh-Hans">{escape(item["register"])} · '
+                         f'{escape(item["nuance_zh"])}</div>'
+                         f'<div><b>{escape(item["collocation"])}</b></div>'
+                         f'<div class="od-syn-example">{escape(item["example_en"])}</div>'
+                         f'<div class="od-syn-zh" lang="zh-Hans">{escape(item["example_zh"])}</div></li>')
+        parts.append('</ul></aside>')
+    return ''.join(parts)
 
 
 def ipa_chips(row, clips=None):
@@ -363,7 +397,16 @@ def group_senses_by_pos(senses):
     return groups
 
 
-def sense_html(sense, number, valid_keys, show_sense_ipa, audio=None):
+def ex_audio_btn(text, prefix, ex_audio):
+    if not ex_audio or not text:
+        return ''
+    key = f'{prefix}/{hashlib.sha1(text.strip().encode("utf-8")).hexdigest()[:12]}.mp3'
+    if key not in ex_audio:
+        return ''
+    return f'<a class="od-ex-play" href="sound://{key}" aria-label="Play audio">▶</a>'
+
+
+def sense_html(sense, number, valid_keys, show_sense_ipa, audio=None, ex_audio=None):
     parts = [f'<li class="od-s"><span class="od-sn">{number}</span><div class="od-sb">']
     regs = register_badges(sense.get('register'))
     tag = sense.get('grammar_tag')
@@ -382,9 +425,10 @@ def sense_html(sense, number, valid_keys, show_sense_ipa, audio=None):
     if examples:
         ex_html = []
         for ex in examples:
+            btn = ex_audio_btn(ex['en'], 'ex', ex_audio)
             ex_html.append(
                 f'<blockquote class="od-ex">'
-                f'<div class="od-exe" lang="en">{escape(ex["en"])}</div>'
+                f'<div class="od-exe" lang="en">{btn}{escape(ex["en"])}</div>'
                 f'<div class="od-exz">{bilingual(ex)}</div>'
                 f'</blockquote>'
             )
@@ -398,7 +442,7 @@ def sense_html(sense, number, valid_keys, show_sense_ipa, audio=None):
     return ''.join(parts)
 
 
-def render_senses(senses, valid_keys, audio=None):
+def render_senses(senses, valid_keys, audio=None, ex_audio=None):
     groups = group_senses_by_pos(senses)
     blocks = []
     for pos, group in groups:
@@ -426,7 +470,7 @@ def render_senses(senses, valid_keys, audio=None):
             f'</div>'
         )
         items = ''.join(
-            sense_html(s, idx, valid_keys, show_sense_ipa=(not uniform_group_ipa), audio=audio)
+            sense_html(s, idx, valid_keys, show_sense_ipa=(not uniform_group_ipa), audio=audio, ex_audio=ex_audio)
             for idx, s in enumerate(group, 1)
         )
         blocks.append(f'<div class="od-pg">{pos_hdr}<ol class="od-sl">{items}</ol></div>')
@@ -452,7 +496,7 @@ def render_inflections_bar(inflections, valid_keys):
     return f'<div class="od-bar">{"<span class=\"sep\">·</span>".join(items)}</div>'
 
 
-def render_extensions(row, valid_keys, related_collocs, related_phrases):
+def render_extensions(row, valid_keys, related_collocs, related_phrases, ex_audio=None):
     parts = []
     word_family = row.get('word_family') or []
     affixes = row.get('affixes') or []
@@ -472,8 +516,9 @@ def render_extensions(row, valid_keys, related_collocs, related_phrases):
         lis = []
         for col in related_collocs:
             pat = f'<span class="od-b">{escape(col["pattern"])}</span>' if col.get('pattern') else ''
+            cbtn = ex_audio_btn(col['collocation'], 'col', ex_audio)
             lis.append(
-                f'<li><span class="od-fw">{link_word(col["collocation"], valid_keys)}</span>'
+                f'<li><span class="od-fw">{cbtn}{link_word(col["collocation"], valid_keys)}</span>'
                 f'{pat}<span class="od-fz">{bilingual(col)}</span></li>'
             )
         parts.append(
@@ -503,7 +548,7 @@ def render_extensions(row, valid_keys, related_collocs, related_phrases):
     return ''.join(parts)
 
 
-def entry_html(row, word_field, label_s, label_t, valid_keys, related_collocs, related_phrases, toggle_id=None, audio=None):
+def entry_html(row, word_field, label_s, label_t, valid_keys, related_collocs, related_phrases, toggle_id=None, audio=None, ex_audio=None, synonym_groups=()):
     word = row.get('display', row[word_field])
     layer = row['layer']
     syllables = row.get('syllables')
@@ -581,7 +626,7 @@ def entry_html(row, word_field, label_s, label_t, valid_keys, related_collocs, r
 
     # Body by layer type
     if 'senses' in row:
-        parts.append(render_senses(row['senses'], valid_keys, audio))
+        parts.append(render_senses(row['senses'], valid_keys, audio, ex_audio=ex_audio))
     elif 'names' in row:
         items = []
         for name in row['names']:
@@ -601,12 +646,14 @@ def entry_html(row, word_field, label_s, label_t, valid_keys, related_collocs, r
     # Extensions for core words (word family, collocations, related phrases)
     if layer == 'core':
         parts.append(render_usage_notes(row))
+        parts.append(render_synonym_groups(row['word'], synonym_groups, valid_keys))
         w_key = row['word'].lower()
         ext = render_extensions(
             row,
             valid_keys,
             related_collocs.get(w_key, ()),
             related_phrases.get(w_key, ()),
+            ex_audio=ex_audio,
         )
         if ext:
             parts.append(ext)
@@ -655,7 +702,7 @@ def format_infl_types(types):
     return ' · '.join(out)
 
 
-def dictionary(directory, css_name='open-learner-dict.css', audio=None):
+def dictionary(directory, css_name='open-learner-dict.css', audio=None, ex_audio=None):
     # First pass: collect all valid lookup keys so entry:// links never dead-link.
     valid_keys = set()
     layer_rows = []
@@ -689,6 +736,7 @@ def dictionary(directory, css_name='open-learner-dict.css', audio=None):
             valid_keys.add(row['key'])
 
     related_collocs, related_phrases = build_reverse_indexes(directory)
+    synonym_groups = released_notes(directory)
 
     # Second pass: render each page.
     pages = defaultdict(list)
@@ -696,7 +744,8 @@ def dictionary(directory, css_name='open-learner-dict.css', audio=None):
         for row in rows:
             page = entry_html(
                 row, word_field, label_s, label_t,
-                valid_keys, related_collocs, related_phrases, audio=audio,
+                valid_keys, related_collocs, related_phrases, audio=audio, ex_audio=ex_audio,
+                synonym_groups=synonym_groups.get(row[word_field], ()),
             )
             key = row[word_field].lower()
             pages[key].append(page)
@@ -767,6 +816,7 @@ def main():
     parser.add_argument('--release-dir', type=Path, default=ROOT / 'release/1.0.0')
     parser.add_argument('--output', type=Path, help='Destination .mdx file')
     parser.add_argument('--audio-manifest', type=Path, help='Audio manifest next to the matching MDD')
+    parser.add_argument('--examples-audio-manifest', type=Path, help='Optional examples/collocations audio manifest for .1.mdd')
     args = parser.parse_args()
     default_dir = args.audio_manifest.parent if args.audio_manifest else args.release_dir / 'exports'
     output = args.output or default_dir / 'open-learner-dict.mdx'
@@ -833,7 +883,6 @@ def main():
         )
     audio = None
     if args.audio_manifest:
-        sys.path.insert(0, str(Path(__file__).resolve().parent))
         from audio_manifest import MDD_NAME, load_audio
 
         try:
@@ -841,8 +890,17 @@ def main():
         except (OSError, ValueError, KeyError) as error:
             parser.error(str(error))
         source_mdd = args.audio_manifest.with_name(MDD_NAME)
+    ex_audio = None
+    ex_manifest = args.examples_audio_manifest
+    if not ex_manifest and args.audio_manifest:
+        candidate_ex = args.audio_manifest.with_name('examples-audio-manifest.json')
+        if candidate_ex.is_file():
+            ex_manifest = candidate_ex
+    if ex_manifest:
+        ex_data = json.loads(ex_manifest.read_text(encoding='utf-8'))
+        ex_audio = {clip['resource'] for clip in ex_data.get('clips', []) if clip.get('resource')}
     css_path = output.with_suffix('.css')
-    entries = dictionary(args.release_dir, css_name=css_path.name, audio=audio)
+    entries = dictionary(args.release_dir, css_name=css_path.name, audio=audio, ex_audio=ex_audio)
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=output.parent) as temporary:
         staged = Path(temporary) / output.name
@@ -853,8 +911,14 @@ def main():
             shutil.copyfile(source_mdd, staged_mdd)
             staged_mdd.replace(output.with_suffix('.mdd'))
         staged.replace(output)
-    speaker_css = '.od .od-spk{display:inline-block;padding:2px 5px;color:inherit;text-decoration:none}'
-    css_path.write_text(CSS + ('\n' + speaker_css + '\n' if audio else ''), encoding='utf-8')
+    speaker_css = (
+        '.od .od-spk{display:inline-block;padding:2px 5px;color:inherit;text-decoration:none}'
+        '.od .od-ex-play{display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;'
+        'margin-right:6px;border-radius:999px;background:var(--ac-bg);color:var(--ac);font-size:9px;'
+        'text-decoration:none;vertical-align:1px;flex-shrink:0}'
+        '.od .od-ex-play:hover{filter:brightness(.92);text-decoration:none}'
+    )
+    css_path.write_text(CSS + ('\n' + speaker_css + '\n' if (audio or ex_audio) else ''), encoding='utf-8')
     size_mb = output.stat().st_size / (1024 * 1024)
     print(f'{output} · {len(entries):,} 个查词键 · {size_mb:.2f} MB (+ {css_path.name})')
 

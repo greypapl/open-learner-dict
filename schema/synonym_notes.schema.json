@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "open-learner-dict/1.2.0/synonym_notes.schema.json",
+  "title": "open-learner-dict synonym_notes (one object per JSONL line)",
+  "type": "object",
+  "properties": {
+    "group_id": {
+      "type": "string",
+      "pattern": "^syn_[0-9]{4}$"
+    },
+    "words": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^\\S(?:[^\\r\\n]*\\S)?$"
+      },
+      "minItems": 2,
+      "maxItems": 5,
+      "uniqueItems": true
+    },
+    "pos": {
+      "type": "string",
+      "pattern": "^\\S(?:[^\\r\\n]*\\S)?$"
+    },
+    "core_diff_zh": {
+      "type": "string",
+      "pattern": "^\\S(?:[^\\r\\n]*\\S)?$",
+      "maxLength": 60
+    },
+    "items": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "properties": {
+          "word": {
+            "type": "string",
+            "pattern": "^\\S(?:[^\\r\\n]*\\S)?$"
+          },
+          "nuance_zh": {
+            "type": "string",
+            "pattern": "^\\S(?:[^\\r\\n]*\\S)?$",
+            "maxLength": 45
+          },
+          "register": {
+            "type": "string",
+            "pattern": "^\\S(?:[^\\r\\n]*\\S)?$"
+          },
+          "collocation": {
+            "type": "string",
+            "pattern": "^\\S(?:[^\\r\\n]*\\S)?$"
+          },
+          "example_en": {
+            "type": "string",
+            "pattern": "^\\S(?:[^\\r\\n]*\\S)?$"
+          },
+          "example_zh": {
+            "type": "string",
+            "pattern": "^\\S(?:[^\\r\\n]*\\S)?$"
+          }
+        },
+        "required": [
+          "word",
+          "nuance_zh",
+          "register",
+          "collocation",
+          "example_en",
+          "example_zh"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "group_id",
+    "words",
+    "pos",
+    "core_diff_zh",
+    "items"
+  ],
+  "additionalProperties": false
+}

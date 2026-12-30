@@ -35,6 +35,9 @@ from wordfreq import zipf_frequency, tokenize
 from opencc import OpenCC
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from validate_synonym_notes import NOTES_NAME, form_index, jsonl as read_jsonl, validate
+
 M = ROOT / 'work/merged'
 POS = {'n.', 'v.', 'adj.', 'adv.', 'prep.', 'conj.', 'pron.', 'det.', 'int.', 'num.', 'aux.', 'abbr.', 'part.'}
 LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']
@@ -662,6 +665,23 @@ for normalized, keys in equivalent_keys.items():
                 lookup_aliases[key] = {'key': key, 'target': target, 'kind': 'typographic'}
 
 # ---------- 写文件 ----------
+notes_path = ROOT / 'data/learning' / NOTES_NAME
+synonym_groups = []
+core_ids = {row['word']: row['id'] for row in core}
+if notes_path.is_file():
+    try:
+        synonym_groups = list(read_jsonl(notes_path))
+        issues = validate(synonym_groups, form_index(core_ids, out_inf))
+    except (OSError, ValueError) as exc:
+        die(str(exc))
+    if issues:
+        die('\n'.join(issues))
+synonym_items = [
+    (group['group_id'], core_ids[item['word']], index,
+     item['word'], item['nuance_zh'], item['register'], item['collocation'],
+     item['example_en'], item['example_zh'])
+    for group in synonym_groups for index, item in enumerate(group['items'], 1)
+]
 (OUT / 'jsonl').mkdir(parents=True, exist_ok=True)
 (OUT / 'csv').mkdir(exist_ok=True)
 (OUT / 'wordlists').mkdir(exist_ok=True)
@@ -684,6 +704,7 @@ J = lambda x: ', '.join(x) if x else ''
 wjsonl('core.jsonl', core); wjsonl('gloss.jsonl', out_gloss); wjsonl('proper.jsonl', out_proper)
 wjsonl('phrases.jsonl', out_phr); wjsonl('collocations.jsonl', out_col); wjsonl('inflections.jsonl', out_inf)
 wjsonl('lookup_aliases.jsonl', (lookup_aliases[key] for key in sorted(lookup_aliases)))
+wjsonl(NOTES_NAME, synonym_groups)
 wcsv('lookup_aliases.csv', ['key', 'target', 'kind'],
      [[key, lookup_aliases[key]['target'], lookup_aliases[key]['kind']] for key in sorted(lookup_aliases)])
 
@@ -715,6 +736,11 @@ wcsv('sense_patterns.csv', ['sense_id', 'entry_id', 'word', 'pattern'],
 usage_rows = [(r['id'], r['word'], kind, r[kind]['zh'], r[kind]['zh_hant'])
               for r in core for kind in USAGE_KINDS if kind in r]
 wcsv('usage_notes.csv', ['entry_id', 'word', 'kind', 'zh', 'zh_hant'], usage_rows)
+group_meta = {g['group_id']: (g['pos'], g['core_diff_zh']) for g in synonym_groups}
+wcsv('synonym_notes.csv',
+     ['group_id', 'pos', 'core_diff_zh', 'entry_id', 'idx', 'word', 'nuance_zh',
+      'register', 'collocation', 'example_en', 'example_zh'],
+     ((group_id, *group_meta[group_id], *fields) for group_id, *fields in synonym_items))
 wcsv('relations.csv', ['sense_id', 'entry_id', 'word', 'type', 'related'],
      [[s['sense_id'], r['id'], r['word'], t, x] for r in core for s in r['senses'] for t in ('synonym', 'antonym') for x in s[t + 's']])
 wcsv('inflections.csv', ['form', 'lemma', 'types', 'is_headword'],
@@ -749,6 +775,11 @@ CREATE TABLE usage_notes(entry_id TEXT NOT NULL REFERENCES entries(id),
   kind TEXT NOT NULL CHECK(kind IN ('usage_tip', 'synonym_note')),
   zh TEXT NOT NULL, zh_hant TEXT NOT NULL, PRIMARY KEY(entry_id, kind));
 CREATE TABLE sense_relations(sense_id TEXT NOT NULL, type TEXT NOT NULL, idx INTEGER, related TEXT NOT NULL);
+CREATE TABLE synonym_groups(group_id TEXT PRIMARY KEY, pos TEXT NOT NULL, core_diff_zh TEXT NOT NULL);
+CREATE TABLE synonym_items(group_id TEXT NOT NULL REFERENCES synonym_groups(group_id),
+  entry_id TEXT NOT NULL REFERENCES entries(id), idx INTEGER NOT NULL, word TEXT NOT NULL,
+  nuance_zh TEXT NOT NULL, register TEXT NOT NULL, collocation TEXT NOT NULL,
+  example_en TEXT NOT NULL, example_zh TEXT NOT NULL, PRIMARY KEY(group_id, idx), UNIQUE(group_id, entry_id));
 CREATE TABLE proper(id TEXT PRIMARY KEY, word TEXT NOT NULL, display TEXT, zipf REAL, also_common INTEGER, confidence TEXT);
 CREATE TABLE proper_names(proper_id TEXT NOT NULL, idx INTEGER, type TEXT, zh TEXT, zh_hant TEXT, note TEXT, note_hant TEXT);
 CREATE TABLE phrases(id TEXT PRIMARY KEY, phrase TEXT NOT NULL, type TEXT, level TEXT, kid_safe INTEGER, confidence TEXT);
@@ -778,6 +809,9 @@ con.executemany('INSERT INTO sense_patterns VALUES(?,?,?)',
                  for i, pattern in enumerate(s.get('patterns', []), 1)])
 con.executemany('INSERT INTO usage_notes VALUES(?,?,?,?)',
                 ((entry_id, kind, zh, zh_hant) for entry_id, _, kind, zh, zh_hant in usage_rows))
+con.executemany('INSERT INTO synonym_groups VALUES(?,?,?)',
+                ((group_id, *fields) for group_id, fields in group_meta.items()))
+con.executemany('INSERT INTO synonym_items VALUES(?,?,?,?,?,?,?,?,?)', synonym_items)
 con.executemany('INSERT INTO sense_relations VALUES(?,?,?,?)',
                 [(s['sense_id'], t, i, x) for r in core for s in r['senses'] for t in ('synonym', 'antonym') for i, x in enumerate(s[t + 's'], 1)])
 con.executemany('INSERT INTO proper VALUES(?,?,?,?,?,?)', [(r['id'], r['word'], r['display'], r['zipf'], int(r['also_common']), r['confidence']) for r in out_proper])
@@ -793,6 +827,7 @@ con.executemany('INSERT INTO lookup VALUES(?,?,?)',
 con.executescript('''
 CREATE INDEX idx_entries_word ON entries(word COLLATE NOCASE); CREATE INDEX idx_entries_rank ON entries(rank);
 CREATE INDEX idx_senses_entry ON senses(entry_id); CREATE INDEX idx_lookup_key ON lookup(key);
+CREATE INDEX idx_synonym_items_entry ON synonym_items(entry_id);
 CREATE INDEX idx_phrases_phrase ON phrases(phrase COLLATE NOCASE); CREATE INDEX idx_psenses ON phrase_senses(phrase_id);
 CREATE INDEX idx_colhw ON collocation_headwords(headword); CREATE INDEX idx_infl ON inflections(form COLLATE NOCASE);
 CREATE INDEX idx_pnames ON proper_names(proper_id); CREATE INDEX idx_examples ON examples(sense_id); CREATE INDEX idx_rel ON sense_relations(sense_id); CREATE INDEX idx_rel_word ON sense_relations(related COLLATE NOCASE);
@@ -804,6 +839,8 @@ counts = {'core': len(core), 'core_senses': sum(len(r['senses']) for r in core),
           'phrase_lookup_forms': sum(len(r.get('lookup_forms', [])) for r in out_phr),
           'lookup_aliases': len(lookup_aliases),
           'usage_note_entries': len(usage_entry_ids), 'usage_notes': len(usage_rows),
+          'synonym_groups': len(synonym_groups),
+          'synonym_headwords': len({item[1] for item in synonym_items}),
           'grammar_tagged_senses': sum(grammar_counts.values()),
           'sense_patterns': sum(len(s.get('patterns', [])) for r in chain(core, out_phr) for s in r['senses']),
           'thesaurus_senses': n_th}

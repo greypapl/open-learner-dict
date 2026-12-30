@@ -70,6 +70,16 @@ SCHEMAS = {
     'inflections': obj({
         'form': S, 'lemmas': {'type': 'array', 'items': obj({'lemma': S, 'types': SA})}, 'is_headword': B}),
     'lookup_aliases': obj({'key': S, 'target': S, 'kind': {'enum': ['reviewed', 'typographic']}}),
+    'synonym_notes': obj({
+        'group_id': {'type': 'string', 'pattern': r'^syn_[0-9]{4}$'},
+        'words': {'type': 'array', 'items': NOTE_TEXT, 'minItems': 2, 'maxItems': 5, 'uniqueItems': True},
+        'pos': NOTE_TEXT,
+        'core_diff_zh': {**NOTE_TEXT, 'maxLength': 60},
+        'items': {'type': 'array', 'minItems': 2, 'maxItems': 5, 'items': obj({
+            'word': NOTE_TEXT, 'nuance_zh': {**NOTE_TEXT, 'maxLength': 45}, 'register': NOTE_TEXT,
+            'collocation': NOTE_TEXT, 'example_en': NOTE_TEXT, 'example_zh': NOTE_TEXT,
+        })},
+    }),
 }
 TYPES = {'string': str, 'integer': int, 'number': (int, float), 'boolean': bool, 'array': list, 'object': dict, 'null': type(None)}
 
@@ -86,6 +96,8 @@ def check(v, sch, path=''):
             return f'{path}: 类型应为 {t}，实际 {type(v).__name__}'
     if isinstance(v, str) and 'pattern' in sch and not re.search(sch['pattern'], v):
         return f'{path}: {v!r} 不匹配 {sch["pattern"]}'
+    if isinstance(v, str) and 'maxLength' in sch and len(v) > sch['maxLength']:
+        return f'{path}: 长度超过 {sch["maxLength"]}'
     if isinstance(v, dict) and 'properties' in sch:
         for k in sch.get('required', []):
             if k not in v:
@@ -99,6 +111,8 @@ def check(v, sch, path=''):
             if e:
                 return e
     if isinstance(v, list) and 'items' in sch:
+        if not sch.get('minItems', 0) <= len(v) <= sch.get('maxItems', len(v)):
+            return f'{path}: 数组长度超出范围'
         if sch.get('uniqueItems') and any(x in v[:i] for i, x in enumerate(v)):
             return f'{path}: 数组项重复'
         for i, x in enumerate(v):
@@ -116,6 +130,8 @@ for name, sch in SCHEMAS.items():
     (ROOT / 'schema' / f'{name}.schema.json').write_text(json.dumps(full, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     n = 0
     path = ROOT / 'release' / VER / 'jsonl' / f'{name}.jsonl'
+    if name == 'synonym_notes' and not path.exists():
+        continue
     if (name == 'lookup_aliases' and not path.exists() and VER in {
             '0.10.0', '1.0.0-learning-preview', '1.0.0-learning-preview.2',
             '1.0.0-learning-preview.3', '1.0.0-learning-preview.4'}):
