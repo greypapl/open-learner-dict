@@ -13,7 +13,7 @@
 |---|---|---|
 | 手机/电脑**查词（纯文字极速版）** | `open-learner-dict-1.2.0-mdx.zip` | 32.3 MB |
 | 手机/电脑**查词 + 离线英美双音发音** | `open-learner-dict-1.2.0-mdx-audio.zip` | 360.9 MB |
-| 额外加装**例句 & 搭配离线朗读（可选）** | `open-learner-dict-1.2.0-mdx-examples-audio.zip` | 1.53 GB |
+| 额外加装**例句 & 搭配离线朗读（可选）** | `open-learner-dict-1.2.0-mdx-examples-audio.zip` | 831 MB |
 | **KOReader / 墨水屏阅读器查词（StarDict）** | `open-learner-dict-1.2.0-stardict.zip` | 22.7 MB |
 | **Anki 刷词（纯文字 / 音频 16 套牌组）** | 见 `v1.1.0` Release（`anki.zip` / `anki-audio.zip`） | 21.6 / 948.5 MB |
 | 开发者接入 App / Excel / 脚本 | `sqlite.zip` / `jsonl.zip` / `csv.zip` / `wordlists.zip` | 0.8–29.7 MB |

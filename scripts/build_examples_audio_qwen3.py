@@ -9,6 +9,7 @@ import json
 import logging
 import math
 import os
+import re
 import shutil
 import sqlite3
 import subprocess
@@ -39,10 +40,11 @@ TARGET_LUFS = -16.0
 BITRATE = '64k'
 
 REF_US = {
-    'text': 'Good morning. Please open your dictionary to page twelve and listen carefully to every word.',
+    'text': 'Welcome to the English dictionary. Every word is pronounced clearly, calmly, and accurately.',
     'instruct': (
-        'A clear, warm, articulate General American English female dictionary announcer speaking at a '
-        'measured, crisp studio pace with neutral Standard American pronunciation, zero background noise.'
+        'A clear, articulate female American English dictionary narrator in her 30s, '
+        'warm studio microphone quality, standard General American accent, '
+        'crisp enunciation, calm and steady pace.'
     ),
 }
 
@@ -57,6 +59,14 @@ def set_proc_name(name: str):
 
 def text_hash(text: str) -> str:
     return hashlib.sha1(text.strip().encode('utf-8')).hexdigest()[:12]
+
+
+def expand_spoken(text: str) -> str:
+    """Expand learner-dictionary placeholders (sb/sth) for natural TTS reading without changing resource keys."""
+    s = re.sub(r"\bsb's\b", "somebody's", text, flags=re.IGNORECASE)
+    s = re.sub(r"\bsb\b", "somebody", s, flags=re.IGNORECASE)
+    s = re.sub(r"\bsth\b", "something", s, flags=re.IGNORECASE)
+    return s
 
 
 def collect_jobs(release_dir: Path, include_examples: bool = True, include_collocs: bool = True):
@@ -162,6 +172,7 @@ def ensure_ref_us(ref_dir: Path, model_root: Path, device: str):
 
     ref_dir.mkdir(parents=True, exist_ok=True)
     wav_path = ref_dir / 'ref_us.wav'
+    txt_path = ref_dir / 'ref_us.txt'
     if not wav_path.is_file():
         logging.info('生成锁定 US 参考音色：%s', wav_path)
         design = Qwen3TTSModel.from_pretrained(
@@ -173,10 +184,17 @@ def ensure_ref_us(ref_dir: Path, model_root: Path, device: str):
             text=REF_US['text'], language='English', instruct=REF_US['instruct'],
         )
         sf.write(str(wav_path), wavs[0], sr)
-        (ref_dir / 'ref_us.txt').write_text(REF_US['text'], encoding='utf-8')
+        txt_path.write_text(REF_US['text'], encoding='utf-8')
         del design
         torch.cuda.empty_cache()
-    return wav_path, REF_US['text']
+        return wav_path, REF_US['text']
+    if not txt_path.is_file():
+        raise FileNotFoundError(f'复用已有参考音频 {wav_path} 时缺少对应的 {txt_path}，拒绝继续以防参考文本错配')
+    ref_text = txt_path.read_text(encoding='utf-8').strip()
+    if not ref_text:
+        raise ValueError(f'{txt_path} 为空')
+    logging.info('复用已有 US 参考音色：%s (ref_text=%r)', wav_path, ref_text)
+    return wav_path, ref_text
 
 
 def main():
@@ -233,8 +251,9 @@ def main():
         staged = Path(temp)
 
         for resource, kind, spoken in jobs:
+            tts_text = expand_spoken(spoken) if kind == 'collocation' else spoken
             fp = json.dumps([
-                'qwen3-tts-1.7b-base-ex', spoken, 'us', ref_hash,
+                'qwen3-tts-1.7b-base-ex-v2', tts_text, 'us', ref_hash, ref_text,
                 SAMPLE_RATE, TRIM_BOTH, NORMALIZE, PEAK_LIMITER, MIN_DURATION, TARGET_LUFS, BITRATE,
             ], ensure_ascii=False)
             target = args.output_dir / media_name(resource)
@@ -242,7 +261,7 @@ def main():
             if existing and existing[0] == fp and target.is_file() and sha256(target) == existing[1]:
                 stats['reused'] += 1
             else:
-                todo.append((resource, kind, spoken, fp, target))
+                todo.append((resource, kind, tts_text, fp, target))
             clips.append({'resource': resource, 'kind': kind, 'spoken': spoken})
 
         total_todo = len(todo)

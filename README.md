@@ -111,7 +111,7 @@
 
 - **`open-learner-dict-1.2.0-mdx.zip`（32.3 MB）**—— **欧路词典（iOS/Android/Mac/Win）、GoldenDict-ng、DictTango、深蓝词典**纯文字轻量版（含 `.mdx` + 同名 `.css`，内置 977 组同义词/形近词辨析，支持深色模式与右上角一键 **EN 纯英英 / 繁简切换**）
 - **`open-learner-dict-1.2.0-mdx-audio.zip`（360.9 MB）**—— **离线发音完整版**（含带发音按钮 `.mdx` + `.css` + 327 MB `.mdd`，内置 Qwen3-TTS 1.7B 合成的 **53,639 条美英双音**：21,084 核心词 + 全部 5,643 条 A1–B2 核心短语）
-- **`open-learner-dict-1.2.0-mdx-examples-audio.zip`（1.53 GB，可选扩展包）**—— **全量例句 & 搭配离线发音**（`open-learner-dict.1.mdd`，含 41,440 条例句 + 5,016 条搭配美式朗读；解压后与 `mdx-audio` 同目录即可自动生效）
+- **`open-learner-dict-1.2.0-mdx-examples-audio.zip`（831 MB，可选扩展包）**—— **全量例句 & 搭配离线发音**（`open-learner-dict.1.mdd`，含 41,440 条例句 + 5,016 条搭配美式朗读；解压后与 `mdx-audio` 同目录即可自动生效）
 - **`open-learner-dict-1.2.0-stardict.zip`（22.7 MB）**—— **KOReader / 墨水屏阅读器 StarDict 简繁双版**（含 `.dict.dz` 压缩、`.syn` 变形索引与高对比度排版）
 - **`open-learner-dict-1.2.0-sqlite.zip`（29.7 MB）**—— 应用/后端直连，内置统一 `lookup` 路由（221,677 查词键）
 - **`open-learner-dict-1.2.0-jsonl.zip`（16.3 MB）**—— 完整结构化数据（含 `synonym_notes.jsonl`），配合 [schema/](schema/) 做二次处理
